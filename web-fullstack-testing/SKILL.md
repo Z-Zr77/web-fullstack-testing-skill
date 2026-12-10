@@ -48,6 +48,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 ### 阶段 3：三层执行
 
 - 每条用例先 API 层拿基准 → UI 层真实点击 → DB 层只读核对，任一层不符记 FAIL 并写明哪层
+- **断点续跑（中断后必做）**：每个回合开工先对账（后台任务、api_results.jsonl、ledger.json），已完成=每个 id 取最大 round 最后行，差集带 `--only` 续跑——详见 [references/02-execution.md](references/02-execution.md) §1.7
 - **脚本失败 ≠ 产品缺陷**：定位/等待/断言写错导致的失败必须修脚本重跑，不允许把脚本失败计入产品不通过
 - 界面截图：不通过用例必截，命名 `TC-XXX-NNN-视图.png`；通过用例可不截
 - 专项探针（验证缺陷复现、找根因）单独目录，不混入用例截图
@@ -84,6 +85,6 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 |---|---|
 | [references/00-from-srs.md](references/00-from-srs.md) | 冷启动：只给需求文档时——信息索取清单、陌生系统探索（bundle 逆向/API 枚举/DB 结构）、SRS→功能点→AC→用例追溯、出口准则 |
 | [references/01-environment.md](references/01-environment.md) | 阶段0 工具检测脚本模板、缺件处置、目录结构 |
-| [references/02-execution.md](references/02-execution.md) | 用例设计/优先级、三层判定、公共库与 JSONL 契约、UI 执行要点 |
+| [references/02-execution.md](references/02-execution.md) | 用例设计/优先级、三层判定、公共库与 JSONL 契约、UI 执行要点、断点续跑与崩溃恢复 |
 | [references/03-report.md](references/03-report.md) | 报告三件套结构、交叉自核清单、缺陷登记规范、常见翻车点（锁文件/时区/限流） |
 | [references/04-checklist.md](references/04-checklist.md) | **傻瓜式防呆清单**：全程红线 10 条、按阶段开工/收工检查表、症状速查表（15 条 症状→根因→修法）、宁停勿猜清单。任何异常先查它 |
