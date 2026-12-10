@@ -33,6 +33,9 @@ def backend():
 results['backend'] = check('backend /api/health', backend)
 # 3) 浏览器
 def browser():
+    # 不假设浏览器路径：先看用户已有的（默认 %LOCALAPPDATA%/ms-playwright，
+    # 或已有 PLAYWRIGHT_BROWSERS_PATH 指向的隔离目录），能用就用用户的；
+    # 都没有 → 征得同意后装到隔离目录，并在运行脚本里以环境变量方式传路径（禁止 setx 写死）
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True); b.close()
@@ -86,7 +89,8 @@ sys.exit(1 if bad else 0)
 1. **先问后装**：明确告知「要装什么、多大、装在哪」并征得同意；用户没答复不装（宁可降级标阻塞）
 2. **隔离目录**：装在工作根下专用目录（如 `pw\`）或用户指定位置，不装全局、不碰用户已有环境
 3. **登记位置**：装完记入环境台账（装了什么/版本/绝对路径/何时/经谁授权），报告数据安全章节附一份
-4. **清理不碰**：测试结束的清理范围=测试数据与本次产物；**用户授权安装的工具永不自动删除**，用户问「要不要卸载」时单独征求意见后再动
+4. **路径不写死**：浏览器内核位置每个 agent/用户环境不同——运行时用 `PLAYWRIGHT_BROWSERS_PATH` 环境变量传入（或先探测用户已有安装并复用），**禁止 setx/写死任何人的目录**
+5. **清理不碰**：测试结束的清理范围=测试数据与本次产物；**用户授权安装的工具永不自动删除**，用户问「要不要卸载」时单独征求意见后再动
 
 ## 0.5 账号与凭据纪律
 
