@@ -16,15 +16,16 @@
 
 **纪律红线：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷 · 测试数据必清理且台账闭合 · 缺陷双写登记 · 限流环境加闸门 · 证据串写清时区。
 
-## 六阶段流程
+## 七阶段流程
 
 ```
-阶段0 工具检测 → 阶段1 环境与用例准备 → 阶段2 执行框架搭建
-→ 阶段3 三层执行（可多轮）→ 阶段4 清理与台账 → 阶段5 报告与自核
+阶段-1 冷启动（仅给需求文档时）→ 阶段0 工具检测 → 阶段1 环境与用例准备
+→ 阶段2 执行框架搭建 → 阶段3 三层执行（可多轮）→ 阶段4 清理与台账 → 阶段5 报告与自核
 ```
 
 | 阶段 | 关键内容 | 详细文档 |
 |---|---|---|
+| -1 | 只给需求文档（SRS/PRD）冷启动：信息索取清单、陌生系统探索（前端 bundle 逆向/API 枚举/DB 结构）、功能点→AC→用例追溯、覆盖矩阵、出口准则 | [references/00-from-srs.md](web-fullstack-testing/references/00-from-srs.md) |
 | 0 | 一键检测脚本模板（后端/浏览器/Python库/只读DB/测试账号），缺件处置表 | [references/01-environment.md](web-fullstack-testing/references/01-environment.md) |
 | 1-2 | 用例编号与优先级规则、三层判定表、lib 公共库契约（造数/清理/限流闸门/重试）、JSONL 即时落盘契约 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
 | 3 | Playwright 实操要点、轮次策略、探针脚本规范 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
@@ -34,8 +35,9 @@
 
 ```
 web-fullstack-testing/
-├─ SKILL.md                     # 主文件：六阶段流程 + 纪律红线（Agent 首先加载）
+├─ SKILL.md                     # 主文件：七阶段流程 + 纪律红线（Agent 首先加载）
 └─ references/
+   ├─ 00-from-srs.md            # 冷启动：需求文档→用例（探索陌生系统/追溯矩阵）
    ├─ 01-environment.md         # 阶段0 工具检测（含 env_check.py 模板）
    ├─ 02-execution.md           # 阶段1-3 用例设计/执行框架/UI 实操
    └─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核
