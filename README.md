@@ -40,7 +40,8 @@ web-fullstack-testing/
    ├─ 00-from-srs.md            # 冷启动：需求文档→用例（探索陌生系统/追溯矩阵）
    ├─ 01-environment.md         # 阶段0 工具检测（含 env_check.py 模板）
    ├─ 02-execution.md           # 阶段1-3 用例设计/执行框架/UI 实操
-   └─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核
+   ├─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核
+   └─ 04-checklist.md           # 傻瓜式防呆清单：红线10条/阶段检查表/症状速查表/宁停勿猜
 ```
 
 ## 安装
