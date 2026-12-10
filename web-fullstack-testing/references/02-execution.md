@@ -1,0 +1,76 @@
+# 阶段 1-3：用例设计、三层判定与执行框架
+
+## 1.1 用例设计
+
+- 编号 `TC-<模块>-<两位序号>`；模块表建议覆盖：认证与权限/主题/用户/学科/课程/小组/作业提交/代码查看与评论/评分/成绩汇总/通知中心/仪表板/通用交互（13 个功能模块）+ 非功能 NFR + 端到端 E2E
+- 优先级：**P0** 主流程、安全越权、数据丢失；**P1** 常用功能、边界值、级联一致性；**P2** 文案、样式、体验
+- 类型：功能 / 边界 / 安全（越权·注入·XSS）/ 兼容 / 性能 / 端到端
+- 每条用例写清**可判定**的预期（含具体数值/状态码/文案），避免"显示正常"这类无法核对的说法
+
+## 1.2 三层判定规则
+
+| 层 | 手段 | 通过标准 |
+|---|---|---|
+| UI | 无头浏览器真实点击/填表/读弹窗与 toast | 界面结果正确、文案正确、无报错弹窗 |
+| API | 登录拿 token 后直发 HTTP | 状态码 + 响应体关键字段符合预期 |
+| DB | 只读 SQL 核对 | 行存在/物理删除/字段值/级联行数与预期一致 |
+
+- 三层全符 → PASS；任一层不符 → FAIL（写明哪层、期望 vs 实际）；UI 无法自动化验证的点 → 手工描述 + 截图
+- FAIL 且复现稳定 → 录入缺陷；FAIL 但疑似脚本问题 → 状态=待复核，修脚本重跑，**不允许把脚本失败当产品不通过**
+
+## 1.3 公共库契约（lib 模块）
+
+```javascript
+// 登录与角色
+login(username, password) -> { token }           // 失败重试1次
+userToken(u), adminToken()                        // 各角色 token 缓存
+// 造数（全部 t111_ 前缀 + 6位随机后缀，防碰撞防误删）
+mkUser(role), mkSubject(name), mkLesson(subjectId, opts)
+submitHomework(token, lessonId, file), addStudent(token, subjectId, userId)
+// 清理
+safeRm(kind, id, delPath)                         // 试专用删除路径→常规删除→级联删父对象；逐级记录
+// 限流闸门：全局令牌桶 + 429 退避重试
+gate(capPerMin = 80)                              // 压测前先探容量再定 cap
+// 重试与超时
+retry(fn, times = 3, backoffMs)                   // 网络错误与 5xx 才重试，4xx 不重试
+```
+
+Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作前先登记台账**：
+
+```json
+// ledger.json
+{"created": [{"kind":"lesson","id":"216","name":"t111_探针课_a1b2c3","byCase":"TC-NFR-009","at":"..."}],
+ "deleted": [{"kind":"lesson","id":"216","at":"...","via":"cascade subject#180"}],
+ "byCase": {"TC-XXX-000": [{"kind":"lesson","id":"216"}]}}
+```
+
+## 1.4 执行记录 JSONL 契约（results/api_results.jsonl）
+
+**每条执行完立刻追加一行**（进程崩溃不丢数据），字段：
+
+```json
+{"id":"TC-SUBJ-010","round":3,"status":"PASS","module":"学科管理","moduleCode":"SUBJ",
+ "priority":"P1","type":"功能","expected":"...","actual":"...（含三层各自结果）",
+ "evidence":["TC-SUBJ-010-list.png"],"defectId":null,"executor":"impl/run04.mjs",
+ "executedAt":"2026-12-09T02:14:55.000Z","durationMs":8123,"layer":"ui+api+db","refs":["DEF-010"]}
+```
+
+- `round` 从 1 递增；重跑产生新行，**取最大 round 的最后一行**为最终状态（历史行保留作审计）
+- `defectId` 用缺陷登记表的**旧编号**，报告侧用 OLD2NEW 映射成新编号（编号一旦发布不许变，只能追加）
+- 同一用例多轮结果矛盾时：最新轮为准，矛盾本身写进 actual 备注
+
+## 1.5 UI 执行要点（Playwright）
+
+- 选择器优先级：`get_by_role` > `get_by_text(精确)` > CSS；先在页面上探存在再点击，**禁止盲点坐标**
+- 弹窗/确认框：原生 confirm 用 dialog 事件；组件弹窗读按钮文本再点；toast 用文本断言
+- 等待：`wait_for_selector`/`wait_for_response`，固定 sleep 只允许在动画后（≤1s）
+- 上传类用例：`set_input_files` 直接喂文件；大文件（>10MB）单独标性能风险
+- 截图：失败即截全页 `page.screenshot(full_page=True)`；关键中间态（确认框弹出时）单独截
+- 浏览器控制台错误与失败请求一并抓取写进 actual（`page.on('console')` / `page.on('requestfailed')`）
+
+## 1.6 执行顺序与轮次
+
+1. 第 1 轮：P0 全量 → P1 → P2；每模块跑完立刻小结（通过/失败/可疑）
+2. 失败分类：产品缺陷（录 DEF）/ 脚本问题（修 lib 重跑）/ 环境阻塞（权限·数据·定时任务，录 BLOCKED + pending 条件）
+3. 第 2+ 轮：只重跑「待复核 / 脚本失败 / 修了缺陷后的回归」，round+1
+4. 探针脚本（`_probe_*.mjs`）：为单个疑点专门写，找根因用，产出不改变用例状态，只补充证据

@@ -1,0 +1,85 @@
+# 阶段 0：测试工具环境检测
+
+## 0.1 一键检测脚本模板（Python）
+
+```python
+# -*- coding: utf-8 -*-
+"""env_check.py — 测试前置工具链检测。逐项打印 OK/MISSING，缺失项给安装命令。"""
+import importlib, os, shutil, socket, subprocess, sys, json
+
+BASE = os.environ.get('TEST_BASE', 'http://192.168.1.132:30090')  # 被测系统
+DB   = dict(host='192.168.1.132', port=3306, user='test_ro', password='***', db='xxx')
+
+def check(name, fn):
+    try:
+        info = fn()
+        print('OK      %s %s' % (name, info or ''))
+        return True
+    except Exception as e:
+        print('MISSING %s -> %s' % (name, e))
+        return False
+
+results = {}
+# 1) Python 与库
+results['python'] = check('python>=3.10', lambda: sys.version.split()[0] if sys.version_info >= (3, 10) else (_ for _ in ()).throw(RuntimeError(sys.version)))
+for lib, hint in [('requests', 'pip install requests'), ('docx', 'pip install python-docx'),
+                  ('openpyxl', 'pip install openpyxl'), ('pymysql', 'pip install pymysql')]:
+    results[lib] = check(lib, lambda l=lib: importlib.import_module(l).__version__ if hasattr(importlib.import_module(l), '__version__') else '')
+# 2) 后端可达
+def backend():
+    import requests; r = requests.get(BASE + '/api/health', timeout=5)
+    assert r.status_code < 500, 'HTTP %s' % r.status_code
+    return 'HTTP %s' % r.status_code
+results['backend'] = check('backend /api/health', backend)
+# 3) 浏览器
+def browser():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True); b.close()
+    return 'chromium ok'
+results['browser'] = check('headless chromium', browser)  # 失败: pip install playwright && playwright install chromium
+# 4) 数据库（只读）
+def dbconn():
+    import pymysql; c = pymysql.connect(**DB, connect_timeout=5)
+    cur = c.cursor(); cur.execute('SELECT @@version, @@time_zone, @@global.time_zone')
+    v = cur.fetchone(); cur.execute('SHOW TABLES'); tables = [r[0] for r in cur.fetchall()]
+    c.close(); assert tables, 'no tables visible'
+    return '%s tz=%s tables=%d' % (v[0], v[1], len(tables))
+results['db'] = check('mysql read-only', dbconn)
+# 5) 测试账号（逐个试登录）
+def login_ok(path, body):
+    import requests; r = requests.post(BASE + path, json=body, timeout=5); return r.status_code
+# results['accounts'] = check('login admin/user', ...)
+# 6) 输出目录
+for d in ('results', 'ui_shots', 'impl', 'tmp'):
+    os.makedirs(d, exist_ok=True)
+results['dirs'] = True
+bad = [k for k, v in results.items() if not v]
+print('\nSUMMARY: %d/%d OK; missing: %s' % (len(results) - len(bad), len(results), bad or 'none'))
+sys.exit(1 if bad else 0)
+```
+
+## 0.2 缺件处置
+
+| 缺失 | 处置 |
+|---|---|
+| playwright / chromium | `pip install playwright && playwright install chromium`；装不了 → 降级为 API+DB 双层并注明，UI 维度标阻塞 |
+| 数据库账号 | 向用户申请**只读**账号；拿不到 → DB 层标阻塞，报告中注明「未做数据层核对」 |
+| 测试账号 | 向用户要；只有管理员时，越权类用例（P0）标阻塞，不得伪造低权限账号绕过 |
+| 后端不可达 | 停下问用户（地址错/服务挂/防火墙），不要盲试其他端口 |
+
+## 0.3 目录结构约定
+
+```
+工作根/
+├─ impl/            执行脚本（lib.mjs / core.mjs / run_XX.mjs / 探针 _probe_*.mjs）
+├─ results/         api_results.jsonl（逐条执行记录）+ ledger.json（对象台账）+ case_notes.json（人工复核）
+├─ ui_shots/        截图（TC-编号-视图.png + _probe 专项图）
+├─ 交付文档/        报告 docx / 明细 xlsx / AC矩阵 csv
+└─ tmp/             临时脚本（可整体删除）
+```
+
+## 0.4 账号与凭据纪律
+
+- 凭据放环境变量或 `results/env.json`（gitignore），不硬编码进脚本
+- 先探明角色矩阵：管理员/教员/学员至少各一；每个角色能进哪些菜单先走一遍录下来（后续越权用例的基线）
