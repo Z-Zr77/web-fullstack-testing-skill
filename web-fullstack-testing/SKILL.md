@@ -16,6 +16,8 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 **冷启动**：用户只给需求文档（SRS/PRD）时，先走 [references/00-from-srs.md](references/00-from-srs.md)——一次问全系统地址/测试账号/只读DB账号，探索陌生系统画出「页面×API×表」三角图（前端 bundle 逆向 + API 探测 + DB 结构枚举），从功能点/AC 设计用例并建覆盖矩阵，出口准则全部满足才开跑。
 
+**防呆**：全程对照 [references/04-checklist.md](references/04-checklist.md)——开工/收工按阶段勾检查表，任何异常先查症状速查表，对不上号宁停勿猜。
+
 ### 阶段 0：测试工具环境检测（先于一切）
 
 写任何用例前，先运行环境探测脚本确认工具链可用，缺什么装什么。检测清单与脚本模板见 [references/01-environment.md](references/01-environment.md)：
@@ -82,3 +84,4 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [references/01-environment.md](references/01-environment.md) | 阶段0 工具检测脚本模板、缺件处置、目录结构 |
 | [references/02-execution.md](references/02-execution.md) | 用例设计/优先级、三层判定、公共库与 JSONL 契约、UI 执行要点 |
 | [references/03-report.md](references/03-report.md) | 报告三件套结构、交叉自核清单、缺陷登记规范、常见翻车点（锁文件/时区/限流） |
+| [references/04-checklist.md](references/04-checklist.md) | **傻瓜式防呆清单**：全程红线 10 条、按阶段开工/收工检查表、症状速查表（15 条 症状→根因→修法）、宁停勿猜清单。任何异常先查它 |
