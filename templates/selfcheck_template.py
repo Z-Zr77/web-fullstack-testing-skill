@@ -23,7 +23,7 @@ import csv, hashlib, json, os, re, sys
 from collections import Counter
 import openpyxl
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # teaching-manage-test/
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 测试工作根目录/
 JSONL = os.path.join(ROOT, "results", "api_results.jsonl")
 TRIAGE = os.path.join(ROOT, "results", "triage.json")
 DELIVERY = os.path.join(ROOT, "交付结果")

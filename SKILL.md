@@ -98,6 +98,8 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 15. **PASS 不带病 + 半自动不计 PASS**：note/actual 含未解决问题词、或靠人工核对的，一律降 OBS（门禁K/L + runner guard_verdict）
 16. **强制安全/NFR 覆盖 + AC 翻案有据**：路径穿越/越权/SQL注入/XSS/CORS/时区/会话超时/文件绕过/级联嵌套/唯一管理员逐项须有探针（缺项写 coverage_gaps.json 理由，门禁M）；上版不通过→本版通过的 AC 必填重测/修复依据（门禁N）
 
+> 本节为摘要；**执行口径以 [references/04-checklist.md](references/04-checklist.md) 的「全程红线 18 条」完整清单为准**（含清零判定=DB 前缀扫描等逐条细则）。
+
 ## 详细规范（按需加载）
 
 | 文件 | 内容 |
