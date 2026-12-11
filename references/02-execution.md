@@ -16,7 +16,8 @@
 | DB | 只读 SQL 核对 | 行存在/物理删除/字段值/级联行数与预期一致 |
 
 - 三层全符 → PASS；任一层不符 → FAIL（写明哪层、期望 vs 实际）；UI 无法自动化验证的点 → 手工描述 + 截图
-- FAIL 且复现稳定 → 录入缺陷；FAIL 但疑似脚本问题 → 状态=待复核，修脚本重跑，**不允许把脚本失败当产品不通过**
+- **状态机六态**：PASS / FAIL / OBS / BLOCKED / **SCRIPT_FAIL** / 待复核。**脚本/环境异常（EXC：TypeError/Timeout/选择器/断言写错）一律记 SCRIPT_FAIL，绝不记 FAIL**——这是红线2，也是第二次交付翻车的根因（runner 把异常一律记 FAIL）。
+- FAIL 且复现稳定 → 录入缺陷；SCRIPT_FAIL → 修脚本重跑（round+1），**不允许把脚本失败当产品不通过**；只有「产品 FAIL 但无法归因的真歧义」才记待复核（由 triage 阶段赋予，见 [05-orchestration.md](05-orchestration.md) §7）
 
 ## 1.3 公共库契约（lib 模块）
 
@@ -46,15 +47,16 @@ Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作�
 
 ## 1.4 执行记录 JSONL 契约（results/api_results.jsonl）
 
-**每条执行完立刻追加一行**（进程崩溃不丢数据），字段：
+**runner 用参考模板** [../templates/runner_template.py](../templates/runner_template.py)（契约见 [06-reference-impl.md](06-reference-impl.md)）。**每条执行完立刻追加一行**（进程崩溃不丢数据），字段：
 
 ```json
-{"id":"TC-SUBJ-010","round":3,"status":"PASS","module":"学科管理","moduleCode":"SUBJ",
+{"id":"TC-SUBJ-010","round":3,"verdict":"PASS","module":"学科管理","moduleCode":"SUBJ",
  "priority":"P1","type":"功能","expected":"...","actual":"...（含三层各自结果）",
- "evidence":["TC-SUBJ-010-list.png"],"defectId":null,"executor":"impl/run04.mjs",
+ "evidence":["TC-SUBJ-010-list.png"],"note":"","defectId":null,"executor":"impl/runner.py",
  "executedAt":"2026-12-09T02:14:55.000Z","durationMs":8123,"layer":"ui+api+db","refs":["DEF-010"]}
 ```
 
+- **`note` 字段必写**：EXC 原因 / BLOCKED 原因 / 待复核依据都进 note；make_final 必须把 note 落进 xlsx 备注列（第二次交付丢 note 导致 EXC 原因不可见）。`verdict` 六态含 SCRIPT_FAIL；异常兜底记 SCRIPT_FAIL + note="EXC: ..."。
 - `round` 从 1 递增；重跑产生新行，**取最大 round 的最后一行**为最终状态（历史行保留作审计）
 - `defectId` 用缺陷登记表的**旧编号**，报告侧用 OLD2NEW 映射成新编号（编号一旦发布不许变，只能追加）
 - 同一用例多轮结果矛盾时：最新轮为准，矛盾本身写进 actual 备注
@@ -71,7 +73,7 @@ Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作�
 ## 1.6 执行顺序与轮次
 
 1. 第 1 轮：P0 全量 → P1 → P2；每模块跑完立刻小结（通过/失败/可疑）
-2. 失败分类：产品缺陷（录 DEF）/ 脚本问题（修 lib 重跑）/ 环境阻塞（权限·数据·定时任务，录 BLOCKED + pending 条件）
+2. 失败分类：产品缺陷（录 DEF）/ 脚本问题（**记 SCRIPT_FAIL**，修 lib 重跑，绝不记 FAIL）/ 环境阻塞（权限·数据·定时任务，录 BLOCKED + pending 条件）
 3. 第 2+ 轮：只重跑「待复核 / 脚本失败 / 修了缺陷后的回归」，round+1
 4. 探针脚本（`_probe_*.mjs`）：为单个疑点专门写，找根因用，产出不改变用例状态，只补充证据
 

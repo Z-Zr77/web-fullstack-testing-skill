@@ -1,8 +1,8 @@
 # web-fullstack-testing-skill
 
-通用 **Web 全栈测试技能**（AI Agent Skill）——让任意 AI Agent 具备对「前端 + 后端 + 数据库」Web 系统做端到端测试的完整方法论。
+通用 **Web 全栈测试技能**（AI Agent Skill）——让任意 AI Agent 具备对「前端 + 后端 + 数据库」Web 系统做端到端测试的完整方法论，并支持「**两审全自主**」编排：人只审用例与终稿，其间由子代理自主写码/审核/复查/评审。
 
-> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能。
+> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。
 
 ## 核心理念
 
@@ -14,7 +14,16 @@
 | API | 登录拿 token 直发 HTTP | 服务端行为正确 |
 | DB | 只读 SQL 核对 | 数据落库正确 |
 
-**纪律红线：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷 · 测试数据必清理且台账闭合 · 缺陷双写登记 · 限流环境加闸门 · 证据串写清时区。
+**纪律红线（13 条）：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷（异常记 SCRIPT_FAIL，绝不记 FAIL）· 测试数据必清理且台账闭合 · 缺陷双写且来自 triage（禁硬编码）· 限流环境加闸门 · 证据串写清时区 · 一次性问透默认兜底 · **两审全自主 + 子代理编排** · **终稿前强制评审关**。
+
+## 两审全自主编排
+
+全程只有**两个人工检查点**：
+
+- **检查点 A【用例评审】**：冷启动环境假设 + 用例清单一次性合并交付，用户增删改/优先级确认。
+- **检查点 B【终稿验收】**：四件套终版 + 严格自核全 PASS + 独立评审签字后交付，用户批准/打回。
+
+A→B 之间由 lead 编排子代理自主完成：**W 写码 → R1 代码审核（不 PASS 不许跑）→ X 执行 → T 缺陷复查定性（产 triage.json）→ 生成四件套 → R2 报告评审（不 PASS 修源头重生成重审）**。详见 [references/05-orchestration.md](web-fullstack-testing/references/05-orchestration.md)。
 
 ## 七阶段流程
 
@@ -27,21 +36,28 @@
 |---|---|---|
 | -1 | 只给需求文档（SRS/PRD）冷启动：信息索取清单、陌生系统探索（前端 bundle 逆向/API 枚举/DB 结构）、功能点→AC→用例追溯、覆盖矩阵、出口准则 | [references/00-from-srs.md](web-fullstack-testing/references/00-from-srs.md) |
 | 0 | 一键检测脚本模板（后端/浏览器/Python库/只读DB/测试账号），缺件处置表 | [references/01-environment.md](web-fullstack-testing/references/01-environment.md) |
-| 1-2 | 用例编号与优先级规则、三层判定表、lib 公共库契约（造数/清理/限流闸门/重试）、JSONL 即时落盘契约 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
-| 3 | Playwright 实操要点、轮次策略、探针脚本规范 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
-| 4-5 | 对象台账制、三重删除校验、算术闭合、报告三件套、**12 条交叉自核清单**、9 条翻车点表 | [references/03-report.md](web-fullstack-testing/references/03-report.md) |
+| 1-2 | 用例编号与优先级规则、三层判定表（六态含 SCRIPT_FAIL）、lib 公共库契约、JSONL 即时落盘契约（含 note）、断点续跑 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
+| 3 | Playwright 实操要点、轮次策略、探针脚本规范、T 缺陷复查定性 | [references/02-execution.md](web-fullstack-testing/references/02-execution.md) |
+| 4-5 | 对象台账制、三重删除校验、算术闭合、终版四件套、交叉自核 + 硬门禁、R2 评审关、翻车点表 | [references/03-report.md](web-fullstack-testing/references/03-report.md) |
+| 编排 | 两审检查点、子代理分工(W/R1/X/T/R2)、调用契约、终稿前强制评审关、待复核最小化 | [references/05-orchestration.md](web-fullstack-testing/references/05-orchestration.md) |
+| 实现 | runner/make_final/selfcheck 硬性契约 + 可复制模板，防重犯 EXC当FAIL/丢note/自核放水 | [references/06-reference-impl.md](web-fullstack-testing/references/06-reference-impl.md) |
 
 ## 目录结构
 
 ```
 web-fullstack-testing/
-├─ SKILL.md                     # 主文件：七阶段流程 + 纪律红线（Agent 首先加载）
-└─ references/
-   ├─ 00-from-srs.md            # 冷启动：需求文档→用例（探索陌生系统/追溯矩阵）
-   ├─ 01-environment.md         # 阶段0 工具检测（含 env_check.py 模板）
-   ├─ 02-execution.md           # 阶段1-3 用例设计/执行框架/UI 实操
-   ├─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核
-   └─ 04-checklist.md           # 傻瓜式防呆清单：红线10条/阶段检查表/症状速查表/宁停勿猜
+├─ SKILL.md                     # 主文件：七阶段流程 + 13 条纪律红线 + 两审编排（Agent 首先加载）
+├─ references/
+│  ├─ 00-from-srs.md            # 冷启动：需求文档→用例（探索陌生系统/追溯矩阵/检查点A）
+│  ├─ 01-environment.md         # 阶段0 工具检测（含 env_check.py 模板）
+│  ├─ 02-execution.md           # 阶段1-3 用例设计/执行框架/UI 实操/断点续跑
+│  ├─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核（含硬门禁）
+│  ├─ 04-checklist.md           # 傻瓜式防呆清单：红线13条/阶段检查表/症状速查表/编排检查点
+│  ├─ 05-orchestration.md       # 两审全自主编排：两检查点/子代理分工/终稿前评审关
+│  └─ 06-reference-impl.md      # 参考实现契约：runner/make_final/selfcheck
+└─ templates/
+   ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo
+   └─ selfcheck_template.py     # 严格数据驱动自核：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage)
 ```
 
 ## 安装
@@ -61,7 +77,7 @@ cp -r web-fullstack-testing-skill/web-fullstack-testing ~/.claude/skills/
 
 ### 任意 Agent（通用）
 
-把 `SKILL.md` 全文作为系统提示的一部分注入，`references/*.md` 按阶段按需加载。技能为纯 Markdown + frontmatter（`name` + `description`），无任何平台依赖。
+把 `SKILL.md` 全文作为系统提示的一部分注入，`references/*.md` 按阶段按需加载，`templates/*.py` 复制到工作目录改用。技能为纯 Markdown + frontmatter（`name` + `description`）+ 参考 Python 模板，无任何平台依赖。
 
 ## 触发条件
 
@@ -69,12 +85,14 @@ cp -r web-fullstack-testing-skill/web-fullstack-testing ~/.claude/skills/
 - 目标系统有前端 + 后端 + 数据库，要求"测试/验证/回归"
 - 要求输出测试报告、缺陷清单、用例执行明细
 - 要求 UI、接口、数据库多层核对的功能验证
+- 要求「给一份需求文档，AI 自主跑到只审用例 + 验收终稿」的全自主测试
 
 ## 环境依赖（被测系统侧）
 
 - Python ≥3.10：`requests` `python-docx` `openpyxl` `pymysql`
 - Playwright（无头 Chromium）或系统浏览器 + CDP
 - 被测系统：至少 管理员/普通用户 两类测试账号 + 只读数据库账号
+- 子代理编排（可选）：harness 支持 subagent/workflow 时启用 W/R1/X/T/R2 分工；不支持时 lead 亲自承担但独立评审关不减
 
 ## License
 
