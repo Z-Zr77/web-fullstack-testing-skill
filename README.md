@@ -2,7 +2,7 @@
 
 通用 **Web 全栈测试技能**（AI Agent Skill）——让任意 AI Agent 具备对「前端 + 后端 + 数据库」Web 系统做端到端测试的完整方法论，并支持「**两审全自主**」编排：人只审用例与终稿，其间由子代理自主写码/审核/复查/评审。
 
-> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。
+> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。第二次自主交付（V1.4）再暴露「截图跨用例复用/404/空白、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、AC 无依据翻案」，已新增**硬门禁 J–N** + runner 截图纪律(`capture_shot`)/PASS 降级闸门(`guard_verdict`)，并用真实 V1.4 数据验证全部命中。
 
 ## 核心理念
 
@@ -14,7 +14,9 @@
 | API | 登录拿 token 直发 HTTP | 服务端行为正确 |
 | DB | 只读 SQL 核对 | 数据落库正确 |
 
-**纪律红线（13 条）：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷（异常记 SCRIPT_FAIL，绝不记 FAIL）· 测试数据必清理且台账闭合 · 缺陷双写且来自 triage（禁硬编码）· 限流环境加闸门 · 证据串写清时区 · 一次性问透默认兜底 · **两审全自主 + 子代理编排** · **终稿前强制评审关**。
+**纪律红线（18 条，详见 [04-checklist.md](web-fullstack-testing/references/04-checklist.md)）：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷（异常记 SCRIPT_FAIL，绝不记 FAIL）· 测试数据必清理且台账闭合 · 缺陷双写且来自 triage（禁硬编码）· 限流环境加闸门 · 证据串写清时区 · 一次性问透默认兜底 · **两审全自主 + 子代理编排** · **终稿前强制评审关** · **截图不复用/非404/非空白(J)** · **PASS 不带病(K)** · **半自动不计 PASS(L)** · **强制安全/NFR 覆盖(M)** · **AC 翻案须有据(N)**。
+
+**交付硬门禁（selfcheck_template.py，任一 FAIL 不许交付）：** EXC≠FAIL / 每条 FAIL 证据非空 / 不通过截图缺项==0 / 缺陷来自 triage 非硬编码 / 无硬编码计数 / 目录四件，**外加 J 截图不复用非404非空白 · K PASS 不带病 · L 半自动不计 PASS · M 安全/NFR 强制覆盖 · N AC 翻案有据**（与上版 AC 矩阵 diff）。
 
 ## 两审全自主编排
 
@@ -46,18 +48,18 @@ A→B 之间由 lead 编排子代理自主完成：**W 写码 → R1 代码审�
 
 ```
 web-fullstack-testing/
-├─ SKILL.md                     # 主文件：七阶段流程 + 13 条纪律红线 + 两审编排（Agent 首先加载）
+├─ SKILL.md                     # 主文件：七阶段流程 + 16 条纪律红线 + 两审编排 + 硬门禁J-N（Agent 首先加载）
 ├─ references/
 │  ├─ 00-from-srs.md            # 冷启动：需求文档→用例（探索陌生系统/追溯矩阵/检查点A）
 │  ├─ 01-environment.md         # 阶段0 工具检测（含 env_check.py 模板）
 │  ├─ 02-execution.md           # 阶段1-3 用例设计/执行框架/UI 实操/断点续跑
 │  ├─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核（含硬门禁）
-│  ├─ 04-checklist.md           # 傻瓜式防呆清单：红线13条/阶段检查表/症状速查表/编排检查点
+│  ├─ 04-checklist.md           # 傻瓜式防呆清单：红线18条/阶段检查表/症状速查表/编排检查点
 │  ├─ 05-orchestration.md       # 两审全自主编排：两检查点/子代理分工/终稿前评审关
 │  └─ 06-reference-impl.md      # 参考实现契约：runner/make_final/selfcheck
 └─ templates/
-   ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo
-   └─ selfcheck_template.py     # 严格数据驱动自核：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage)
+   ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo、capture_shot截图纪律、guard_verdict PASS降级
+   └─ selfcheck_template.py     # 严格数据驱动自核：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage + J截图/K带病PASS/L半自动/M安全覆盖/N AC翻案)
 ```
 
 ## 安装

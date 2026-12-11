@@ -6,6 +6,7 @@
 - 优先级：**P0** 主流程、安全越权、数据丢失；**P1** 常用功能、边界值、级联一致性；**P2** 文案、样式、体验
 - 类型：功能 / 边界 / 安全（越权·注入·XSS）/ 兼容 / 性能 / 端到端
 - 每条用例写清**可判定**的预期（含具体数值/状态码/文案），避免"显示正常"这类无法核对的说法
+- **强制安全/NFR 覆盖清单**（selfcheck 门禁M 逐项核对，缺项须在 `coverage_gaps.json` 写明不适用理由）：路径穿越、越权（水平/垂直）、SQL注入、XSS、CORS、时区/时间边界、会话超时、文件类型绕过（zip/RAR/双扩展名）、级联删除嵌套、唯一管理员保护。清单详见 [00-from-srs.md](00-from-srs.md) §强制覆盖。V1.4 曾漏 SQL注入/XSS，门禁M 会抓。
 
 ## 1.2 三层判定规则
 
@@ -67,8 +68,24 @@ Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作�
 - 弹窗/确认框：原生 confirm 用 dialog 事件；组件弹窗读按钮文本再点；toast 用文本断言
 - 等待：`wait_for_selector`/`wait_for_response`，固定 sleep 只允许在动画后（≤1s）
 - 上传类用例：`set_input_files` 直接喂文件；大文件（>10MB）单独标性能风险
-- 截图：失败即截全页 `page.screenshot(full_page=True)`；关键中间态（确认框弹出时）单独截
+- 截图：失败即截全页 `page.screenshot(full_page=True)`；关键中间态（确认框弹出时）单独截。**截图纪律见 §1.5.1，PASS 用例的截图尤其要干净**
 - 浏览器控制台错误与失败请求一并抓取写进 actual（`page.on('console')` / `page.on('requestfailed')`）
+
+### 1.5.1 截图纪律（对照 V1.4 翻车，红线）
+
+V1.4 交付暴露三类截图造假/失真，runner 参考模板已内置 `capture_shot()` + `guard_verdict()` 兜底，执行时必须遵守：
+
+1. **每用例唯一命名** `<cid>-<step>.png`（如 `TC-SUBJ-010-list.png`）。**禁止多用例共用一张截图**——selfcheck 门禁J 按 sha256 跨用例查重，同哈希出现在 ≥2 个用例且含 PASS 即判 FAIL。
+2. **截前验非 404/错误页**：当前页 URL/标题含 404/not found/error/页面不存在 时不得当作有效证据；把已知错误页截图的 sha256 填进 `KNOWN_BAD_SHOT_HASHES`。
+3. **截后验非空白**：文件 < `MIN_SHOT_BYTES`(默认2000字节) 视为渲染失败/空白，不得计 PASS。
+4. **复用/404/空白 → 自动降级 OBS**：`guard_verdict()` 检测到截图 flags 非空时把 PASS 降为 OBS 并在 note 写明原因，绝不把「带病截图」撑成 PASS。
+5. 截图审计台账 `results/shots.json`（`{cid:[{file,sha256,bytes,url,flags}]}`）由 `flush_shots()` 落盘，供 selfcheck 门禁J 独立复核。
+
+### 1.5.2 PASS 纪律（note/actual 不得带病，红线）
+
+- **PASS 的 note/actual 不得含未解决问题词**：`null/缺失/未校验/未取到/不生效/未生效/待复核/仍有/仍为/恒为/恒定/数据丢失/越权成功/注入成功`。命中 → `guard_verdict()` 自动降级 OBS（selfcheck 门禁K 事后复核）。
+- **半自动/人工核对不计自动 PASS**：靠人工看截图判定的用例 verdict 给 **OBS**，note 写「人工核对:...」；含 `人工核对/人工复核/半自动/见截图人工/手动核对/人工确认/人工验证` 的 PASS 会被降级（selfcheck 门禁L）。
+- 真正自动三层一致、证据干净、无遗留问题，才允许 PASS。
 
 ## 1.6 执行顺序与轮次
 
