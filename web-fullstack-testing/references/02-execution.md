@@ -48,7 +48,7 @@ Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作�
 
 ## 1.4 执行记录 JSONL 契约（results/api_results.jsonl）
 
-**runner 用参考模板** [../templates/runner_template.py](../templates/runner_template.py)（契约见 [06-reference-impl.md](06-reference-impl.md)）。**每条执行完立刻追加一行**（进程崩溃不丢数据），字段：
+**runner 用参考模板** [../templates/runner_template.py](../templates/runner_template.py)（契约见 [06-reference-impl.md](06-reference-impl.md)）。**每条执行完立刻追加一行**（进程崩溃不丢数据），字段如下——下方示例记录的**值**取自教学系统，仅作示例；契约以字段名为准：
 
 ```json
 {"id":"TC-SUBJ-010","round":3,"verdict":"PASS","module":"学科管理","moduleCode":"SUBJ",
