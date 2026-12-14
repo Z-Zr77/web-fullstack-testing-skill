@@ -39,11 +39,13 @@
   - **门禁L 半自动不计 PASS**：note/actual 含人工核对/人工确认/目视/半自动等词的 PASS=FAIL，除非白名单登记「已补自动断言+依据」
   - **门禁M 安全/NFR 强制覆盖（须带断言）**：路径穿越/越权/SQL注入/XSS/CORS/时区/会话超时/文件绕过/级联嵌套/唯一管理员 逐项须有**已执行且带断言结果**（关键词+非空actual+PASS/FAIL）的用例覆盖；仅在 expected 文本出现关键词不算覆盖；缺项须在 `coverage_gaps.json` 写不适用理由
   - **门禁N AC 翻案有据**：与 `PREV_AC`（上版 AC 矩阵）diff，上版不通过→本版通过且说明无重测/修复依据=FAIL（列名按表头定位，优先「本版状态/最终状态」，跳过 V1.x 历史列）
+  - **门禁O 设计期三层覆盖（执行前置）**：用例清单须含「验证层级」列；有界面功能/边界/一致性/兼容/端到端用例必须 `UI+API+DB`，缺层须 `results/design_downgrades.json` 逐条登记具体理由（确无页面/纯接口/性能）否则 FAIL；安全/性能/NFR 豁免。`selfcheck --design-only [--cases 路径]` 在检查点 A 执行前硬卡，交付期复核同一项。根因：曾出现设计稿仅 2.9% 三层（功能用例批量标 API+DB 钻降级出口）
 - 逐项打印 PASS/FAIL，任何 FAIL 退出非 0。
 
 ## 4. 模板用法
 
 1. 复制 `templates/runner_template.py` → `impl/runner.py`，填 `HANDLERS` 与造数 lib、`PLAN` 路径。
 2. 复制 `templates/selfcheck_template.py` → `impl/selfcheck.py`，核对顶部目录/文件名约定常量（sheet/列/ID 已自动探测，通常无需改）。
+   - **设计期**：用例清单产出后、检查点 A 执行前，跑 `python impl/selfcheck.py --design-only [--cases 用例清单.xlsx]`，门禁 O 不过不许进入执行；缺层降级须先写 `results/design_downgrades.json`。
 3. make_final 按 §2 契约实现（系统特定）。
 4. R1 代码审核子代理用本契约逐条核对 W 的代码；R2 报告评审子代理用 §3 硬门禁 + 03 §5.3 复核终稿。

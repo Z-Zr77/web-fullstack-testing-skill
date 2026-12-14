@@ -35,10 +35,10 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 ### 阶段 1：环境与用例准备
 
-- 用例编号 `<模块>-<两位序号>`（示例 `TC-SUBJ-010`），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
+- 用例编号 **`TC-<模块>-<两位序号>`**（示例 `TC-SUBJ-010`；模块缩写大写，须匹配 selfcheck 默认正则 `TC-[A-Z]+-\d+`，不得省略 `TC-` 前缀），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期/**验证层级**。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
 - 优先级判定：P0=主流程与安全越权，P1=常用功能与数据完整性，P2=文案/样式/体验
-- 每条用例标注验证层级：UI+API+DB（默认全三层）/ API+DB（无界面）/ 仅 API（纯接口如性能安全）
-- **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期），交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，并在报告注明「用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
+- 每条用例标注验证层级：**有前端页面的功能/边界/一致性/兼容/端到端用例必须 `UI+API+DB` 三层**；`API+DB`/`仅 API` 仅限确无前端页面者（纯接口/性能/安全/定时任务），且须逐条在 `results/design_downgrades.json` 登记具体理由（豁免须依据，类比 pass_whitelist）。**设计期门禁 O（`selfcheck --design-only`）在检查点 A 执行前硬卡：缺层无依据 → FAIL，不许进入执行**（见 [references/02-execution.md](references/02-execution.md) §1.2）。
+- **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期、**验证层级 + 三层覆盖统计**），**先跑 `python impl/selfcheck.py --design-only` 通过（门禁 O）**，再交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，但**门禁 O 仍为执行前置（不过不许跑）**，且报告须显著标注「三层覆盖率 X%、用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
 
 ### 阶段 2：执行框架搭建
 
@@ -75,7 +75,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 - **md 报告只是过程快照，禁止当终版交付**；截图 PNG 源库/JSONL/台账是工作数据，留工作目录，不进交付目录
 - 禁止 `xxx_最新1234` 时间戳副本（更新即覆盖同一文件名）；打包前清 `~$` 锁文件
 - 待复核条目独立成章、按严重度排序、给人工定性建议；通过率口径写明（已定性/待复核分开报）
-- 数据必须**交叉自核**（用 [templates/selfcheck_template.py](templates/selfcheck_template.py) 严格模板，sheet/列/ID 自动探测、换系统通常零改动）：用例三处一致、缺陷双向引用闭合、算术闭合、截图声明张数=实际嵌入数，**外加硬门禁：EXC≠FAIL / 每条FAIL证据非空 / 截图缺项==0 / 缺陷来自triage非硬编码 / 无硬编码计数 / J截图不复用非404非空白 / K PASS不带病(白名单须登记依据) / L半自动不计PASS / M安全NFR强制覆盖(须带断言) / N AC翻案有据**——全部逐项打印 PASS/FAIL
+- 数据必须**交叉自核**（用 [templates/selfcheck_template.py](templates/selfcheck_template.py) 严格模板，sheet/列/ID 自动探测、换系统通常零改动）：用例三处一致、缺陷双向引用闭合、算术闭合、截图声明张数=实际嵌入数，**外加硬门禁：EXC≠FAIL / 每条FAIL证据非空 / 截图缺项==0 / 缺陷来自triage非硬编码 / 无硬编码计数 / J截图不复用非404非空白 / K PASS不带病(白名单须登记依据) / L半自动不计PASS / M安全NFR强制覆盖(须带断言) / N AC翻案有据 / O设计期三层覆盖(缺层须design_downgrades依据,`--design-only`执行前硬卡)**——全部逐项打印 PASS/FAIL
 - 自核不过不改报告——修数据源头，重生成，再核
 - **报告评审关 R2 + 终稿前强制评审关**：四件套生成后由 report-reviewer 子代理对抗式复核（实质+§5.3），不 PASS 则修源头重生成重审（V1.0→V1.1→…）；**05 §4 评审关全过 + R2 签字**才到**检查点 B**交用户验收
 
@@ -113,4 +113,5 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [references/06-reference-impl.md](references/06-reference-impl.md) | **参考实现契约**：runner/make_final/selfcheck 硬性契约，防重犯 EXC当FAIL/丢note/自核放水 |
 | [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md) | **通用缺陷发现力**：探索协议(三角图/角色矩阵/状态机/数据流/八问)+16类与业务无关挖掘启发式(探/断言/取证)+真发现证据标准+seed缺陷换系统演练；保证换系统仍能挖出真问题 |
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
-| [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案) |
+| [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案/O设计三层覆盖)；`--design-only` 仅跑设计期门禁O |
+| [templates/case_list_template.py](templates/case_list_template.py) | 用例清单 skeleton 生成器：产出含必需列（用例编号 TC-/优先级/类型/验证层级/前置条件/执行步骤/预期/关联功能点/关联AC/降级理由）+ 统计 + AC覆盖矩阵 + 环境假设 sheet，过门禁O 的列契约 |

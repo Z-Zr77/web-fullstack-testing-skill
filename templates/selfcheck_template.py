@@ -25,8 +25,12 @@ sheet 名 / 列索引 / 用例与缺陷 ID 正则 均**自动探测**（表头+�
   M. 强制安全/NFR 覆盖：每项须有**已执行且带断言结果**的用例覆盖（关键词+非空actual+PASS/FAIL），
      仅在 expected 文本出现关键词不算覆盖；或在 coverage_gaps.json 写明「不适用」理由
   N. AC 翻案 diff：与上一版比 不通过→通过 须在说明附重测/修复依据（首版无 prev 跳过）
+  O. 设计期三层覆盖（检查点A 执行前置硬门，`--design-only` 单独跑）：有前端页面的
+     功能/边界/一致性/兼容/端到端用例必须 UI+API+DB；缺层须在 design_downgrades.json
+     逐条登记具体理由（豁免须依据），否则 FAIL，不许进入执行。交付期 main() 复核同一项。
 
 用法：复制为 impl/selfcheck.py；通常只需核对顶部约定常量（目录/文件名）。
+     检查点A（执行前）：python impl/selfcheck.py --design-only [--cases 用例清单.xlsx]
 禁止放宽阈值/硬编码计数/为放水而调词表。
 """
 import csv, hashlib, json, os, re, sys
@@ -43,6 +47,11 @@ DELIVERY = os.path.join(ROOT, "交付文档")   # 交付目录（与 01-environm
 SHOTS = os.path.join(ROOT, "ui_shots")
 COVERAGE_GAPS = os.path.join(ROOT, "coverage_gaps.json")   # 安全/NFR 不适用项披露（probe→理由）
 PREV_AC = os.path.join(ROOT, "ac_matrix_prev.csv")          # 上一版 AC 矩阵（首版可无）
+# ── 设计期门禁 O 常量 ──
+DESIGN_CASES_GLOB = "用例清单"          # 设计稿用例清单 xlsx（cases/ 或工作根，自动找最新）
+DESIGN_DOWNGRADES = os.path.join(RESULTS, "design_downgrades.json")  # {cid: "确无前端页面/纯接口/性能 + 具体理由"}
+UI_REQUIRED_TYPES = {"功能", "边界", "一致性", "兼容", "端到端", "e2e", "流程"}  # 默认必须 UI+API+DB
+LAYER_EXEMPT_TYPES = {"安全", "性能", "nfr"}  # 可仅API/API+DB（仍建议三层，不硬卡）
 XLSX_NAME = "用例执行明细.xlsx"
 AC_NAME_GLOB = "AC覆盖矩阵"
 REPORT_GLOB = "测试报告"
@@ -187,6 +196,62 @@ def get_shots(rec, registry):
                 if p not in seen:
                     seen.add(p); out.append((p, None))
     return out
+
+# ── 设计期门禁 O：三层覆盖（检查点A 执行前置；--design-only 单独跑）──
+def find_design_cases():
+    cands = []
+    for d in (os.path.join(ROOT, "cases"), ROOT):
+        if os.path.isdir(d):
+            for f in os.listdir(d):
+                if DESIGN_CASES_GLOB in f and f.endswith(".xlsx") and not f.startswith("~$"):
+                    cands.append(os.path.join(d, f))
+    return max(cands, key=os.path.getmtime) if cands else None
+
+def parse_layer(s):
+    s = (s or "").upper().replace("＋", "+")
+    return ("UI" in s, "API" in s, "DB" in s)
+
+def design_gate(path=None, downgrades=None):
+    """读设计稿用例清单，核对有界面功能用例三层覆盖。缺层无依据=FAIL。
+    返回 dict（无设计稿返回 None；缺验证层级列返回 fatal）。"""
+    path = path or find_design_cases()
+    if not path or not os.path.exists(path):
+        return None
+    dg = load_json(DESIGN_DOWNGRADES, {}) if downgrades is None else downgrades
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    sn = next((n for n in CASE_SHEET_HINTS if n in wb.sheetnames), wb.sheetnames[0])
+    rows = list(wb[sn].iter_rows(values_only=True)); wb.close()
+    hdr = [str(c or "") for c in rows[0]]
+    data = [r for r in rows[1:] if any(c for c in r)]
+    cid_i = _col(hdr, "用例编号", "编号", "ID") or 0
+    type_i = _col(hdr, "类型")
+    layer_i = _col(hdr, "验证层级", "层级")
+    if layer_i is None:
+        return {"ok": False, "fatal": "用例清单缺『验证层级』列——无法核对三层覆盖（模板必须含此列）",
+                "total": len(data), "path": path}
+    violations, id_bad = [], []
+    required = full = justified = exempt = 0
+    for r in data:
+        cid = str(r[cid_i] or "").strip()
+        typ = str(r[type_i] or "").strip() if type_i is not None else ""
+        layer = str(r[layer_i] or "").strip() if len(r) > layer_i else ""
+        ui, api, db = parse_layer(layer)
+        if not re.match(r"TC-[A-Z]+-\d+", cid):
+            id_bad.append(cid)
+        if typ in LAYER_EXEMPT_TYPES or typ.lower() in LAYER_EXEMPT_TYPES:
+            exempt += 1
+            continue
+        required += 1  # 功能/边界/一致性/兼容/端到端/未知类型 一律按应三层（保守）
+        if ui and api and db:
+            full += 1
+        elif str(dg.get(cid, "")).strip():
+            justified += 1
+        else:
+            violations.append((cid, typ, layer or "(空)"))
+    cov = full / required * 100 if required else 0
+    return {"ok": len(violations) == 0, "total": len(data), "required": required,
+            "full": full, "justified": justified, "exempt": exempt, "coverage": cov,
+            "violations": violations, "id_bad": id_bad, "path": path}
 
 def main():
     last = load_jsonl_last(JSONL)
@@ -353,8 +418,42 @@ def main():
     else:
         chk("N AC翻案须附依据", True, "N/A 无上一版AC矩阵（首版跳过）")
 
+    # O 设计期三层覆盖（执行前置硬门；交付期复核同一项）
+    dg = design_gate()
+    if dg is None:
+        chk("O 设计期三层覆盖", True, "N/A 未找到设计稿用例清单（检查点A 用 --design-only 单独跑）")
+    elif dg.get("fatal"):
+        chk("O 设计期三层覆盖", False, dg["fatal"])
+    else:
+        chk("O 设计期三层覆盖(缺层须design_downgrades依据)", dg["ok"],
+            f"应三层{dg['required']} 全三层{dg['full']}({dg['coverage']:.0f}%) "
+            f"有据降级{dg['justified']} 豁免类{dg['exempt']} 缺层无依据{len(dg['violations'])}: {dg['violations'][:6]}")
+        if dg["id_bad"]:
+            print("WARN O-ID 编号非 TC-<模块>-<序号>:", dg["id_bad"][:8],
+                  "（建议统一；selfcheck 默认正则 TC-[A-Z]+-\\d+）")
+
     print("\n== 自核结论:", "全部 PASS，可交付" if not fails else f"FAIL {len(fails)} 项: {fails}")
     sys.exit(1 if fails else 0)
 
 if __name__ == "__main__":
+    if "--design-only" in sys.argv:
+        p = sys.argv[sys.argv.index("--cases") + 1] if "--cases" in sys.argv else None
+        dg = design_gate(p)
+        if dg is None:
+            print("FAIL O 未找到设计稿用例清单（用 --cases 指定路径）"); sys.exit(1)
+        if dg.get("fatal"):
+            print("FAIL O", dg["fatal"]); sys.exit(1)
+        print(f"[设计期门禁O] 设计稿={dg['path']}")
+        print(f"  用例总数={dg['total']} 应三层={dg['required']} 全三层={dg['full']}"
+              f"({dg['coverage']:.1f}%) 有据降级={dg['justified']} 豁免类(安全/性能)={dg['exempt']}")
+        if dg["id_bad"]:
+            print("  WARN 编号非TC-<模块>-<序号>:", dg["id_bad"][:10])
+        if dg["violations"]:
+            print(f"  FAIL 缺层无依据 {len(dg['violations'])} 条"
+                  "（须补 UI+API+DB，或在 results/design_downgrades.json 逐条登记具体理由）:")
+            for cid, typ, layer in dg["violations"][:30]:
+                print(f"    {cid} [{typ}] 层级={layer}")
+            sys.exit(1)
+        print("  PASS 设计期三层覆盖达标，可进入执行（检查点A）")
+        sys.exit(0)
     main()

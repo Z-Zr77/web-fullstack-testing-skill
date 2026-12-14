@@ -104,9 +104,10 @@
 □ 门禁L 半自动不计 PASS：靠人工核对/人工确认/目视（note 含 人工核对/人工确认/人工验证/目视/半自动 等）的用例 verdict=OBS，不得 PASS（白名单登记「已补自动断言+依据」方可豁免）
 □ 门禁M 安全/NFR 强制覆盖（须带断言）：路径穿越/越权/SQL注入/XSS/CORS/时区/会话超时/文件绕过/级联嵌套/唯一管理员 逐项须有已执行带断言结果（关键词+非空actual+PASS/FAIL）的探针，仅 expected 关键词不算覆盖；缺项须在 coverage_gaps.json 写不适用理由
 □ 门禁N AC 翻案须有据：上版「不通过」→本版「通过」的 AC，说明列须含 重测/复测/已修复/回归/依据 等，否则判无依据翻案（与上版 AC 矩阵 diff）
+□ 门禁O 设计期三层覆盖：用例清单含「验证层级」列；有界面功能/边界/一致性/兼容/端到端用例 UI+API+DB 全覆盖，缺层须 design_downgrades.json 逐条理由（安全/性能/NFR 豁免）；`selfcheck --design-only` 执行前已过硬卡
 ```
 
-> 门禁 J–N 对照第二次 V1.4 交付的真实翻车新增（截图复用 28 张/404 截图、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、81 条 AC 无依据翻案）。selfcheck_template.py 已内置，**禁止删改阈值放水**。AC 翻案 diff 需 `PREV_AC` 指向上版 AC 矩阵。
+> 门禁 J–O 对照真实翻车新增：J–N 对照第二次 V1.4 交付（截图复用 28 张/404 截图、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、81 条 AC 无依据翻案）；**O 对照另一次冷启动设计稿仅 2.9% 三层（功能用例批量标 API+DB/仅API 钻降级出口）**。selfcheck_template.py 已内置，**禁止删改阈值放水**。AC 翻案 diff 需 `PREV_AC` 指向上版 AC 矩阵。
 
 自核 FAIL → **修数据源头 → 重生成 → 重核**，禁止直接改 docx/xlsx 成品。自核全 PASS 后还须过 **R2 独立评审 + 终稿前强制评审关**（[05-orchestration.md](05-orchestration.md) §4）才到检查点 B 交用户验收。
 

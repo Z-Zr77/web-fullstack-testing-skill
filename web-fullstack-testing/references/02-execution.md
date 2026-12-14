@@ -7,6 +7,7 @@
 - 类型：功能 / 边界 / 安全（越权·注入·XSS）/ 兼容 / 性能 / 端到端
 - 每条用例写清**可判定**的预期（含具体数值/状态码/文案），避免"显示正常"这类无法核对的说法
 - **强制安全/NFR 覆盖清单**（selfcheck 门禁M 逐项核对，缺项须在 `coverage_gaps.json` 写明不适用理由）：路径穿越、越权（水平/垂直）、SQL注入、XSS、CORS、时区/时间边界、会话超时、文件类型绕过（zip/RAR/双扩展名）、级联删除嵌套、唯一管理员保护。清单详见 [00-from-srs.md](00-from-srs.md) §强制覆盖。V1.4 曾漏 SQL注入/XSS，门禁M 会抓。
+- **设计期门禁 O（三层覆盖，执行前置硬门）**：用例清单必须含「验证层级」列。有前端页面的功能/边界/一致性/兼容/端到端用例必须 `UI+API+DB`；缺层须在 `results/design_downgrades.json` 逐条登记具体理由（确无页面/纯接口/性能），否则 FAIL。检查点 A 跑 `python impl/selfcheck.py --design-only [--cases 用例清单.xlsx]`，**不过不许进入执行**。交付期 selfcheck 复核同一项。根因：曾出现设计稿仅 2.9% 三层（大量功能用例标 API+DB/仅API 钻降级出口），门禁 O 把「靠自觉」变「机器硬卡」。
 
 ## 1.2 三层判定规则
 
@@ -17,6 +18,7 @@
 | DB | 只读 SQL 核对 | 行存在/物理删除/字段值/级联行数与预期一致 |
 
 - 三层全符 → PASS；任一层不符 → FAIL（写明哪层、期望 vs 实际）；UI 无法自动化验证的点 → 手工描述 + 截图
+- **降级须依据（设计期）**：`API+DB`/`仅 API` 只用于确无前端页面的用例（纯接口/性能/安全/定时任务）；有界面的功能/边界/一致性用例缺层＝违规，须在 `design_downgrades.json` 逐条写明理由才可豁免（门禁 O）。禁止把有界面功能用例批量标 API+DB 来省事。
 - **状态机六态**：PASS / FAIL / OBS / BLOCKED / **SCRIPT_FAIL** / 待复核。**脚本/环境异常（EXC：TypeError/Timeout/选择器/断言写错）一律记 SCRIPT_FAIL，绝不记 FAIL**——这是红线2，也是第二次交付翻车的根因（runner 把异常一律记 FAIL）。
 - FAIL 且复现稳定 → 录入缺陷；SCRIPT_FAIL → 修脚本重跑（round+1），**不允许把脚本失败当产品不通过**；只有「产品 FAIL 但无法归因的真歧义」才记待复核（由 triage 阶段赋予，见 [05-orchestration.md](05-orchestration.md) §7）
 
