@@ -2,7 +2,7 @@
 
 ## 1.1 用例设计
 
-- 编号 `TC-<模块>-<两位序号>`；模块表建议覆盖：认证与权限/主题/用户/学科/课程/小组/作业提交/代码查看与评论/评分/成绩汇总/通知中心/仪表板/通用交互（13 个功能模块）+ 非功能 NFR + 端到端 E2E
+- 编号 `TC-<模块>-<两位序号>`；**模块表从被测系统的 SRS 功能点 / system_map 生成**（每个功能模块一组用例）+ 非功能 NFR + 端到端 E2E。示例（某教学管理系统 13 模块）：认证与权限/主题/用户/学科/课程/小组/作业提交/代码查看与评论/评分/成绩汇总/通知中心/仪表板/通用交互
 - 优先级：**P0** 主流程、安全越权、数据丢失；**P1** 常用功能、边界值、级联一致性；**P2** 文案、样式、体验
 - 类型：功能 / 边界 / 安全（越权·注入·XSS）/ 兼容 / 性能 / 端到端
 - 每条用例写清**可判定**的预期（含具体数值/状态码/文案），避免"显示正常"这类无法核对的说法
@@ -26,9 +26,9 @@
 // 登录与角色
 login(username, password) -> { token }           // 失败重试1次
 userToken(u), adminToken()                        // 各角色 token 缓存
-// 造数（全部 t111_ 前缀 + 6位随机后缀，防碰撞防误删）
-mkUser(role), mkSubject(name), mkLesson(subjectId, opts)
-submitHomework(token, lessonId, file), addStudent(token, subjectId, userId)
+// 造数（全部带测试前缀 + 6位随机后缀，防碰撞防误删；前缀为项目约定，默认 t111_）
+mkUser(role), mk<实体>(…)   // 实体函数名按被测系统替换，如 mkSubject/mkLesson
+submitHomework(token, lessonId, file), addStudent(token, subjectId, userId)  // 业务动作同理按系统实体对应
 // 清理
 safeRm(kind, id, delPath)                         // 试专用删除路径→常规删除→级联删父对象；逐级记录
 // 限流闸门：全局令牌桶 + 429 退避重试
@@ -40,7 +40,7 @@ retry(fn, times = 3, backoffMs)                   // 网络错误与 5xx 才重�
 Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作前先登记台账**：
 
 ```json
-// ledger.json
+// ledger.json（示例：kind/name/byCase 取值取自某教学系统，仅作示例；契约以字段名为准）
 {"created": [{"kind":"lesson","id":"216","name":"t111_探针课_a1b2c3","byCase":"TC-NFR-009","at":"..."}],
  "deleted": [{"kind":"lesson","id":"216","at":"...","via":"cascade subject#180"}],
  "byCase": {"TC-XXX-000": [{"kind":"lesson","id":"216"}]}}
@@ -48,7 +48,7 @@ Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作�
 
 ## 1.4 执行记录 JSONL 契约（results/api_results.jsonl）
 
-**runner 用参考模板** [../templates/runner_template.py](../templates/runner_template.py)（契约见 [06-reference-impl.md](06-reference-impl.md)）。**每条执行完立刻追加一行**（进程崩溃不丢数据），字段：
+**runner 用参考模板** [../templates/runner_template.py](../templates/runner_template.py)（契约见 [06-reference-impl.md](06-reference-impl.md)）。**每条执行完立刻追加一行**（进程崩溃不丢数据），字段如下——下方示例记录的**值**取自教学系统，仅作示例；契约以字段名为准：
 
 ```json
 {"id":"TC-SUBJ-010","round":3,"verdict":"PASS","module":"学科管理","moduleCode":"SUBJ",

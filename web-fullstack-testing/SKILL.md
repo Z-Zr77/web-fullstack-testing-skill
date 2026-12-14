@@ -35,7 +35,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 ### 阶段 1：环境与用例准备
 
-- 用例编号 `<模块>-<两位序号>`（如 `TC-SUBJ-010`），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期。设计方法见 [references/02-execution.md](references/02-execution.md)
+- 用例编号 `<模块>-<两位序号>`（示例 `TC-SUBJ-010`），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
 - 优先级判定：P0=主流程与安全越权，P1=常用功能与数据完整性，P2=文案/样式/体验
 - 每条用例标注验证层级：UI+API+DB（默认全三层）/ API+DB（无界面）/ 仅 API（纯接口如性能安全）
 - **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期），交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，并在报告注明「用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
@@ -111,5 +111,6 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [references/04-checklist.md](references/04-checklist.md) | **傻瓜式防呆清单**：全程红线、按阶段开工/收工检查表、症状速查表、宁停勿猜清单 |
 | [references/05-orchestration.md](references/05-orchestration.md) | **两审全自主编排**：两检查点、子代理分工(W/R1/X/T/R2)、调用契约、终稿前强制评审关、待复核最小化 |
 | [references/06-reference-impl.md](references/06-reference-impl.md) | **参考实现契约**：runner/make_final/selfcheck 硬性契约，防重犯 EXC当FAIL/丢note/自核放水 |
+| [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md) | **通用缺陷发现力**：探索协议(三角图/角色矩阵/状态机/数据流/八问)+16类与业务无关挖掘启发式(探/断言/取证)+真发现证据标准+seed缺陷换系统演练；保证换系统仍能挖出真问题 |
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
 | [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案) |

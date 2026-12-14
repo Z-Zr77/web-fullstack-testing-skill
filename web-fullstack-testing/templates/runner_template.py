@@ -176,7 +176,7 @@ def flush_shots():
 
 # ---- HANDLERS：每用例一个函数，返回 dict(verdict, actual, evidence, note, defectId) ----
 # verdict 只能是 PASS/FAIL/OBS/BLOCKED；异常由 runner 兜底成 SCRIPT_FAIL。
-# 例（截图用 capture_shot 唯一命名，勿手拼共享文件名）：
+# 例（示例 handler，模块/用例号取自某教学系统仅作示例；截图用 capture_shot 唯一命名，勿手拼共享文件名）：
 # def h_TC_SUBJ_010(case):
 #     api = ...; ui = ...; db = ...
 #     shot = capture_shot(page, "TC-SUBJ-010", "list")   # -> TC-SUBJ-010-list.png

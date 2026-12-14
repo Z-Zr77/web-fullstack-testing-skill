@@ -40,7 +40,7 @@ retry(fn, times = 3, backoffMs)                   // 网络错误与 5xx 才重�
 Python 侧对应 `requests.Session` + 全局 `RateLimiter`。**所有写操作前先登记台账**：
 
 ```json
-// ledger.json
+// ledger.json（示例：kind/name/byCase 取值取自某教学系统，仅作示例；契约以字段名为准）
 {"created": [{"kind":"lesson","id":"216","name":"t111_探针课_a1b2c3","byCase":"TC-NFR-009","at":"..."}],
  "deleted": [{"kind":"lesson","id":"216","at":"...","via":"cascade subject#180"}],
  "byCase": {"TC-XXX-000": [{"kind":"lesson","id":"216"}]}}

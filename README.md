@@ -6,6 +6,8 @@
 
 ## 核心理念
 
+**门禁防假 + 启发式保真，二者缺一不可：** 硬门禁 J–N 保证「不造假」（不假 PASS/不虚假清零/截图真实/翻案有据）；[07-discovery-heuristics.md](web-fullstack-testing/references/07-discovery-heuristics.md) 保证「能发现」——与业务无关的 16 类挖掘启发式 + 探索协议，换任何 Web 系统仍能挖出真缺陷，并用 **seed 缺陷演练**（陌生最小系统注入已知缺陷、独立跑、算召回率）证明通用发现力。报告以「真发现 + 证据 + 影响 + 建议」为核心，通过率只是附属。
+
 **一条用例必须三层同时验证，三层全部符合才能记 PASS：**
 
 | 层 | 手段 | 证明什么 |
@@ -43,6 +45,7 @@ A→B 之间由 lead 编排子代理自主完成：**W 写码 → R1 代码审�
 | 4-5 | 对象台账制、三重删除校验、算术闭合、终版四件套、交叉自核 + 硬门禁、R2 评审关、翻车点表 | [references/03-report.md](web-fullstack-testing/references/03-report.md) |
 | 编排 | 两审检查点、子代理分工(W/R1/X/T/R2)、调用契约、终稿前强制评审关、待复核最小化 | [references/05-orchestration.md](web-fullstack-testing/references/05-orchestration.md) |
 | 实现 | runner/make_final/selfcheck 硬性契约 + 可复制模板，防重犯 EXC当FAIL/丢note/自核放水 | [references/06-reference-impl.md](web-fullstack-testing/references/06-reference-impl.md) |
+| 发现力 | **通用缺陷挖掘**：探索协议(三角图/角色矩阵/状态机/数据流/八问) + 16 类与业务无关启发式(探/断言/取证) + 真发现证据标准 + seed 缺陷换系统演练；保证换系统仍能挖出真问题，而非仅报告自洽 | [references/07-discovery-heuristics.md](web-fullstack-testing/references/07-discovery-heuristics.md) |
 
 ## 目录结构
 
@@ -56,7 +59,8 @@ web-fullstack-testing/
 │  ├─ 03-report.md              # 阶段4-5 清理台账/缺陷登记/报告与自核（含硬门禁）
 │  ├─ 04-checklist.md           # 傻瓜式防呆清单：红线18条/阶段检查表/症状速查表/编排检查点
 │  ├─ 05-orchestration.md       # 两审全自主编排：两检查点/子代理分工/终稿前评审关
-│  └─ 06-reference-impl.md      # 参考实现契约：runner/make_final/selfcheck
+│  ├─ 06-reference-impl.md      # 参考实现契约：runner/make_final/selfcheck
+│  └─ 07-discovery-heuristics.md # 通用缺陷发现力：探索协议+16类启发式+真发现证据+seed换系统演练
 └─ templates/
    ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo、capture_shot截图纪律、guard_verdict PASS降级
    └─ selfcheck_template.py     # 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage + J截图台账/K带病PASS+白名单/L半自动/M安全覆盖须带断言/N AC翻案)

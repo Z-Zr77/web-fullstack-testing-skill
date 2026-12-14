@@ -35,7 +35,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 ### 阶段 1：环境与用例准备
 
-- 用例编号 `<模块>-<两位序号>`（如 `TC-SUBJ-010`），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期。设计方法见 [references/02-execution.md](references/02-execution.md)
+- 用例编号 `<模块>-<两位序号>`（示例 `TC-SUBJ-010`），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
 - 优先级判定：P0=主流程与安全越权，P1=常用功能与数据完整性，P2=文案/样式/体验
 - 每条用例标注验证层级：UI+API+DB（默认全三层）/ API+DB（无界面）/ 仅 API（纯接口如性能安全）
 - **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期），交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，并在报告注明「用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
@@ -43,7 +43,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 ### 阶段 2：执行框架搭建
 
 写公共库（详见 [references/02-execution.md](references/02-execution.md) 第三节）；**runner 用参考模板** [templates/runner_template.py](templates/runner_template.py)（契约见 [references/06-reference-impl.md](references/06-reference-impl.md)）：
-- `lib`：登录、造数（mkUser/mkSubject/mkLesson，全部 `t111_` 前缀）、清理、限流闸门、重试
+- `lib`：登录、造数（mkUser/mk<实体>，全部带测试前缀——前缀是项目约定常量，冷启动检查点 A 确认，默认 `t111_`）、清理、限流闸门、重试
 - 结果落盘：**每条执行即时追加 JSONL**（不攒内存，崩了不丢），字段：id/round/status/actual/expected/evidence/**note**/executedAt
 - 状态机：PASS/FAIL/OBS/BLOCKED/**SCRIPT_FAIL**/待复核/未执行；**异常→SCRIPT_FAIL（绝不FAIL）**；FAIL 且无缺陷 → 待复核（由 triage 赋予），先查脚本再查产品
 - **代码审核关 R1**：执行前由 code-reviewer 子代理按红线审 runner/lib（EXC分离/note/证据/选择器/限流/台账），不 PASS 不许跑
@@ -62,7 +62,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 - **台账制**：每个创建的对象（kind,id,name,来源用例）登记 ledger.json；删除走接口并三重校验（接口 200 → DB 行消失 → UI 不再显示）
 - 删除失败（403/级联依赖）的残留逐项记录清理状态，最终报告如实披露，不得宣称"全部清理"
-- 测试数据全部带 `t111_` 前缀 + 随机后缀，绝不复用/碰真实数据；数据库只读，物理清理须 DBA 确认
+- 测试数据全部带测试前缀（项目约定，默认 `t111_`，冷启动检查点 A 确认）+ 随机后缀，绝不复用/碰真实数据；数据库只读，物理清理须 DBA 确认
 
 ### 阶段 5：报告与自核
 
@@ -111,5 +111,6 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [references/04-checklist.md](references/04-checklist.md) | **傻瓜式防呆清单**：全程红线、按阶段开工/收工检查表、症状速查表、宁停勿猜清单 |
 | [references/05-orchestration.md](references/05-orchestration.md) | **两审全自主编排**：两检查点、子代理分工(W/R1/X/T/R2)、调用契约、终稿前强制评审关、待复核最小化 |
 | [references/06-reference-impl.md](references/06-reference-impl.md) | **参考实现契约**：runner/make_final/selfcheck 硬性契约，防重犯 EXC当FAIL/丢note/自核放水 |
+| [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md) | **通用缺陷发现力**：探索协议(三角图/角色矩阵/状态机/数据流/八问)+16类与业务无关挖掘启发式(探/断言/取证)+真发现证据标准+seed缺陷换系统演练；保证换系统仍能挖出真问题 |
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
 | [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案) |
