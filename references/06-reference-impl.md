@@ -44,6 +44,7 @@
 
 ## 4. 模板用法
 
+0. 先跑 `templates/discover_env_template.py --workdir 工作根` 得 `results/env.json`（本机齐备解释器 + 可复用浏览器 + 版本配对，见 [01-environment.md](01-environment.md) §0.2.1）；**后续 env_check / runner / 探针一律用台账 `python_executable` 运行**，浏览器 launch 前以环境变量传 `playwright_browsers_path`（不 setx）。新会话先读台账复用，失效再重跑 discover。
 1. 复制 `templates/runner_template.py` → `impl/runner.py`，填 `HANDLERS` 与造数 lib、`PLAN` 路径。
 2. 复制 `templates/selfcheck_template.py` → `impl/selfcheck.py`，核对顶部目录/文件名约定常量（sheet/列/ID 已自动探测，通常无需改）。
    - **设计期**：用例清单产出后、检查点 A 执行前，跑 `python impl/selfcheck.py --design-only [--cases 用例清单.xlsx]`，门禁 O 不过不许进入执行；缺层降级须先写 `results/design_downgrades.json`。

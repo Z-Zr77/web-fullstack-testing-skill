@@ -22,8 +22,10 @@ sheet 名 / 列索引 / 用例与缺陷 ID 正则 均**自动探测**（表头+�
      除非在 pass_whitelist.json 显式登记「已解决+依据」豁免
   L. 半自动「人工核对/人工确认/目视」不得计入自动 PASS（须单列 OBS 或补自动断言），
      除非 pass_whitelist.json 登记「已补自动断言+依据」豁免
-  M. 强制安全/NFR 覆盖：每项须有**已执行且带断言结果**的用例覆盖（关键词+非空actual+PASS/FAIL），
-     仅在 expected 文本出现关键词不算覆盖；或在 coverage_gaps.json 写明「不适用」理由
+  M. 强制安全/NFR 覆盖：每项须有**已执行且带断言结果**的用例覆盖（关键词须命中
+     id/module/type 意图字段或 actual 执行证据；仅在 expected/note 顺带提及不算），
+     或在 coverage_gaps.json 写明「不适用」理由。已知边界：actual 内顺带声称
+     （如「无注入风险」）仍会命中——关键词闸门只做底线，证据质量由 R2 报告评审把关
   N. AC 翻案 diff：与上一版比 不通过→通过 须在说明附重测/修复依据（首版无 prev 跳过）
   O. 设计期三层覆盖（检查点A 执行前置硬门，`--design-only` 单独跑）：有前端页面的
      功能/边界/一致性/兼容/端到端用例必须 UI+API+DB；缺层须在 design_downgrades.json
@@ -50,7 +52,7 @@ PREV_AC = os.path.join(ROOT, "ac_matrix_prev.csv")          # 上一版 AC 矩�
 # ── 设计期门禁 O 常量 ──
 DESIGN_CASES_GLOB = "用例清单"          # 设计稿用例清单 xlsx（cases/ 或工作根，自动找最新）
 DESIGN_DOWNGRADES = os.path.join(RESULTS, "design_downgrades.json")  # {cid: "确无前端页面/纯接口/性能 + 具体理由"}
-UI_REQUIRED_TYPES = {"功能", "边界", "一致性", "兼容", "端到端", "e2e", "流程"}  # 默认必须 UI+API+DB
+# 三层覆盖口径：除 LAYER_EXEMPT_TYPES 豁免类外，其余类型（含未知类型）一律按应三层（保守）
 LAYER_EXEMPT_TYPES = {"安全", "性能", "nfr"}  # 可仅API/API+DB（仍建议三层，不硬卡）
 XLSX_NAME = "用例执行明细.xlsx"
 AC_NAME_GLOB = "AC覆盖矩阵"
@@ -371,15 +373,23 @@ def main():
             manual_pass.append((k, hit[:2]))
     chk("L 半自动人工核对不计自动PASS", len(manual_pass) == 0, f"违例{len(manual_pass)}: {manual_pass[:6]}")
 
-    # M 强制安全/NFR 覆盖：须已执行且带断言结果（非仅 expected 关键词）
+    # M 强制安全/NFR 覆盖：须已执行且带断言结果（非仅 expected/note 顺带提及）。
+    # 判定收紧：关键词须命中该用例的「意图字段」(id/module/type) 或 actual（执行证据）；
+    # 仅出现在 expected 或 note 的顺带提及不算覆盖（防「无注入风险」式假覆盖）。
     gaps = load_json(COVERAGE_GAPS, {})
     executed = [r for r in last.values()
                 if (r.get("actual") or "").strip() and r.get("verdict") in ("PASS", "FAIL")]
-    corpus = " ".join(((r.get("module") or "") + (r.get("type") or "") + (r.get("expected") or "")
-                       + (r.get("actual") or "") + (r.get("note") or "") + (r.get("id") or ""))
-                      for r in executed).lower()
+
+    def _probe_covered(kws):
+        for r in executed:
+            intent = ((r.get("id") or "") + (r.get("module") or "") + (r.get("type") or "")).lower()
+            actual = (r.get("actual") or "").lower()
+            if any(kw.lower() in intent or kw.lower() in actual for kw in kws):
+                return True
+        return False
+
     uncovered = [probe for probe, kws in MANDATORY_PROBES.items()
-                 if not any(kw.lower() in corpus for kw in kws)
+                 if not _probe_covered(kws)
                  and not (probe in gaps and str(gaps[probe]).strip())]
     chk("M 强制安全/NFR覆盖(须带断言)", len(uncovered) == 0,
         f"未覆盖且未披露{len(uncovered)}: {uncovered}（coverage_gaps.json 写明不适用理由可豁免）")

@@ -35,7 +35,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 ### 阶段 1：环境与用例准备
 
-- 用例编号 **`TC-<模块>-<两位序号>`**（示例 `TC-SUBJ-010`；模块缩写大写，须匹配 selfcheck 默认正则 `TC-[A-Z]+-\d+`，不得省略 `TC-` 前缀），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期/**验证层级**。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
+- 用例编号 **`TC-<模块>-<两位序号>`**（示例 `TC-SUBJ-010`；模块缩写大写，须匹配 selfcheck 默认正则 `TC-[A-Z]+-\d+`，不得省略 `TC-` 前缀），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容/一致性/性能/端到端)/预期/**验证层级**。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
 - 优先级判定：P0=主流程与安全越权，P1=常用功能与数据完整性，P2=文案/样式/体验
 - 每条用例标注验证层级：**有前端页面的功能/边界/一致性/兼容/端到端用例必须 `UI+API+DB` 三层**；`API+DB`/`仅 API` 仅限确无前端页面者（纯接口/性能/安全/定时任务），且须逐条在 `results/design_downgrades.json` 登记具体理由（豁免须依据，类比 pass_whitelist）。**设计期门禁 O（`selfcheck --design-only`）在检查点 A 执行前硬卡：缺层无依据 → FAIL，不许进入执行**（见 [references/02-execution.md](references/02-execution.md) §1.2）。
 - **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期、**验证层级 + 三层覆盖统计**），**先跑 `python impl/selfcheck.py --design-only` 通过（门禁 O）**，再交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，但**门禁 O 仍为执行前置（不过不许跑）**，且报告须显著标注「三层覆盖率 X%、用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
@@ -88,7 +88,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 5. 缺陷必须双写：缺陷登记表（编号/等级/发现用例/证据/影响/建议）+ 用例记录的 defectId，两边都要有；**缺陷来自 triage.json，禁止手写硬编码**
 6. 限流环境加闸门（如 ≤80 请求/分钟），429 重试带退避，性能压测前先探容量
 7. 时区：数据库 UTC 存储 + 前端 +8 展示是常态，证据串写清两个时间，换算后要自检算术
-8. **先问后装**：往用户机器装任何软件/库/内核前先征得同意，装在隔离目录并登记位置
+8. **先问后装+先扫后装**：往用户机器装任何软件/库/内核前先征得同意，装在隔离目录并登记位置；**装前先全局扫描本机已有可复用资产**（playwright 包与浏览器缓存、DB 客户端、运行时——见 01 §0.2），能复用不重装，确需新装须说明为何不能复用
 9. **清理不碰工具**：清理范围只含测试数据；用户授权安装的工具（playwright 等）永不自动删除，卸载须单独征得同意
 10. **终版形态不打折**：md 只是过程快照，终版必须按 03 §5.2 出齐**四件**，交付目录有且只有这四件，无时间戳副本与锁文件——任何理由（待复核多/时间紧）都不允许降级为纯 md 交付
 11. **一次性问透，默认兜底**：凡需用户拍板的节点，把所有待决问题**凑齐一次问完**，每问附推荐默认值；用户没答或跳过 → **按默认方案执行**并记录"哪些决策走了默认"——不许挤牙膏式反复追问，也不许因缺答案就停摆
@@ -115,3 +115,4 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
 | [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案/O设计三层覆盖)；`--design-only` 仅跑设计期门禁O |
 | [templates/case_list_template.py](templates/case_list_template.py) | 用例清单 skeleton 生成器：产出含必需列（用例编号 TC-/优先级/类型/验证层级/前置条件/执行步骤/预期/关联功能点/关联AC/降级理由）+ 统计 + AC覆盖矩阵 + 环境假设 sheet，过门禁O 的列契约 |
+| [templates/discover_env_template.py](templates/discover_env_template.py) | 解释器+浏览器一致性发现：运行时探明本机齐备解释器与可复用浏览器/版本配对，写 results/env.json 本机台账（不写死路径/不 setx），新会话先读台账复用（见 01 §0.2.1） |

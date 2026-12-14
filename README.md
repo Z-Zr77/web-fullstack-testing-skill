@@ -4,6 +4,7 @@
 
 > 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。第二次自主交付（V1.4）再暴露「截图跨用例复用/404/空白、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、AC 无依据翻案」，已新增**硬门禁 J–N** + runner 截图纪律(`capture_shot`)/PASS 降级闸门(`guard_verdict`)，并用真实 V1.4 数据验证全部命中。第三次复核后再做**通用化与防放水加固**：selfcheck 的 sheet 名/缺陷列/用例与缺陷 ID 正则改为**表头+数据自动探测**（换系统通常零改动）；门禁J 以 `results/shots.json` 台账为准、make_final 按用例选图**禁止全局 sha 去重折叠**；门禁K/L 引入 `results/pass_whitelist.json` **逐条登记依据方可豁免**（无登记一律 FAIL）；门禁M 要求探针**已执行且带断言结果**（仅 expected 关键词不算覆盖）。技能模板不含任何业务 URL/库表/计数，业务写死只在项目 impl。终版收尾再把 `05-orchestration.md` 终稿评审关清单补齐 J–N、`02-execution.md` PASS 纪律补白名单豁免与**否定式防误报**（`缺失=无`、`grade 仍为 A` 等肯定断言不误判为带病），模板 K 内置良性断言剔除（歧义项仍走白名单逐条依据），技能与项目实现契约完全一致，并对真实项目复验自核全 PASS。
 第四次换系统冷启动又暴露**设计期三层覆盖失守**：另一模型用本技能产出的用例清单仅 2.5% 用例为 UI+API+DB（大量有界面功能/边界用例被标 `API+DB`/`仅API`，钻「降级标注」散文出口），且编号省略 `TC-` 前缀撞 selfcheck 默认正则。根因是旧规则把降级写成并列合法选项、且五门禁 J–N 全作用于执行期产物，**没有设计期门禁看用例清单验证层级**。据此新增**设计期门禁 O**（`selfcheck --design-only`，检查点 A 执行前硬卡：有界面功能/边界/一致性/兼容/端到端用例必须三层，缺层须 `results/design_downgrades.json` 逐条登记具体理由否则 FAIL，安全/性能/NFR 豁免）、**用例清单 skeleton 生成器 `case_list_template.py`**（强制验证层级+降级理由列契约）、**编号统一 `TC-<模块>-<两位序号>`**，并把「未经评审放行」收紧为「门禁 O 仍为执行前置 + 报告显著披露三层覆盖率」。已用真实失守清单验证门禁 O 命中 230 条缺层、正常/有据降级/生成器模板均 PASS。
+另补**环境自适应（换机可用、不写死）**：`discover_env_template.py` 在运行时发现本机真正齐备的解释器（系统 Python vs agent 自带 bundled Python）与可复用浏览器/版本配对，写 `results/env.json` 本机台账（gitignore，不写死绝对路径、不 setx）；新会话先读台账复用、失效再重新发现。解决「用户 pip 装到系统 Python 而新会话默认 bundled Python 导致环境扫不出」与「浏览器修订号与 playwright 版本不配对」两类换机/换会话失效。
 
 ## 核心理念
 
@@ -65,7 +66,8 @@ web-fullstack-testing/
 └─ templates/
    ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo、capture_shot截图纪律、guard_verdict PASS降级
    ├─ selfcheck_template.py     # 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage + J截图台账/K带病PASS+白名单/L半自动/M安全覆盖须带断言/N AC翻案/O设计三层覆盖)；--design-only 仅跑设计期门禁O
-   └─ case_list_template.py     # 用例清单 skeleton 生成器：强制列契约(用例编号TC-/优先级/类型/验证层级/前置条件/执行步骤/预期/关联功能点/关联AC/降级理由)+统计+AC覆盖矩阵+环境假设，过门禁O
+   ├─ case_list_template.py     # 用例清单 skeleton 生成器：强制列契约(用例编号TC-/优先级/类型/验证层级/前置条件/执行步骤/预期/关联功能点/关联AC/降级理由)+统计+AC覆盖矩阵+环境假设，过门禁O
+   └─ discover_env_template.py  # 解释器+浏览器一致性发现：运行时探明本机齐备解释器/可复用浏览器/版本配对，写 results/env.json 本机台账(不写死路径/不setx)，新会话先读台账复用
 ```
 
 ## 安装

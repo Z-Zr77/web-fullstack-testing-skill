@@ -115,3 +115,4 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
 | [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案/O设计三层覆盖)；`--design-only` 仅跑设计期门禁O |
 | [templates/case_list_template.py](templates/case_list_template.py) | 用例清单 skeleton 生成器：产出含必需列（用例编号 TC-/优先级/类型/验证层级/前置条件/执行步骤/预期/关联功能点/关联AC/降级理由）+ 统计 + AC覆盖矩阵 + 环境假设 sheet，过门禁O 的列契约 |
+| [templates/discover_env_template.py](templates/discover_env_template.py) | 解释器+浏览器一致性发现：运行时探明本机齐备解释器与可复用浏览器/版本配对，写 results/env.json 本机台账（不写死路径/不 setx），新会话先读台账复用（见 01 §0.2.1） |
