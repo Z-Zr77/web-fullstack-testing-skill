@@ -43,7 +43,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 ### 阶段 2：执行框架搭建
 
 写公共库（详见 [references/02-execution.md](references/02-execution.md) 第三节）；**runner 用参考模板** [templates/runner_template.py](templates/runner_template.py)（契约见 [references/06-reference-impl.md](references/06-reference-impl.md)）：
-- `lib`：登录、造数（mkUser/mkSubject/mkLesson，全部 `t111_` 前缀）、清理、限流闸门、重试
+- `lib`：登录、造数（mkUser/mk<实体>，全部带测试前缀——前缀是项目约定常量，冷启动检查点 A 确认，默认 `t111_`）、清理、限流闸门、重试
 - 结果落盘：**每条执行即时追加 JSONL**（不攒内存，崩了不丢），字段：id/round/status/actual/expected/evidence/**note**/executedAt
 - 状态机：PASS/FAIL/OBS/BLOCKED/**SCRIPT_FAIL**/待复核/未执行；**异常→SCRIPT_FAIL（绝不FAIL）**；FAIL 且无缺陷 → 待复核（由 triage 赋予），先查脚本再查产品
 - **代码审核关 R1**：执行前由 code-reviewer 子代理按红线审 runner/lib（EXC分离/note/证据/选择器/限流/台账），不 PASS 不许跑
@@ -62,7 +62,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 - **台账制**：每个创建的对象（kind,id,name,来源用例）登记 ledger.json；删除走接口并三重校验（接口 200 → DB 行消失 → UI 不再显示）
 - 删除失败（403/级联依赖）的残留逐项记录清理状态，最终报告如实披露，不得宣称"全部清理"
-- 测试数据全部带 `t111_` 前缀 + 随机后缀，绝不复用/碰真实数据；数据库只读，物理清理须 DBA 确认
+- 测试数据全部带测试前缀（项目约定，默认 `t111_`，冷启动检查点 A 确认）+ 随机后缀，绝不复用/碰真实数据；数据库只读，物理清理须 DBA 确认
 
 ### 阶段 5：报告与自核
 
