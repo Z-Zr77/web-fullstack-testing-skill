@@ -62,7 +62,26 @@ print('\nSUMMARY: %d/%d OK; missing: %s' % (len(results) - len(bad), len(results
 sys.exit(1 if bad else 0)
 ```
 
-## 0.2 缺件处置
+## 0.2 装机前全局复用扫描（先扫后装，装任何工具链前必跑）
+
+本机可能已有完全可用的工具链（本项目早前或其它 AI 会话装过）。**缺什么先扫全机再谈装**，扫描结果报给用户：「已有什么/能复用什么/为什么还要装」。复用优先级：版本一致直接用 > 把包版本对齐到已有浏览器 > 确需新特性才下载新份。
+
+```powershell
+# 复用扫描（pwsh，装 playwright/浏览器前先跑这一段）
+npm ls playwright -g 2>$null                          # npm 全局包
+Get-ChildItem .\node_modules\playwright\package.json -ErrorAction SilentlyContinue | ForEach-Object { "本地包: " + (Get-Content $_.FullName -Raw | ConvertFrom-Json).version }
+python -m pip show playwright 2>$null | Select-String "^Version"   # pip 包
+"PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH"
+Get-ChildItem "$env:LOCALAPPDATA\ms-playwright" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name   # 默认缓存（chromium-<修订号>）
+Get-ChildItem .\pw\browsers, .\browsers -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name           # 项目内隔离目录
+(Get-Command mysql -ErrorAction SilentlyContinue).Source; node -v; python -V   # 运行时与 DB 客户端
+```
+
+- **复用判定**：浏览器缓存目录（如 `chromium-1187`）与 playwright 包版本一一锁定（1187 ↔ 1.55.0）。新会话装包时 **pin 到与已有浏览器匹配的版本**（或直接用同机已装好的那个包版本），再设 `PLAYWRIGHT_BROWSERS_PATH` 指过去 = 零下载
+- **多会话共享**：所有会话统一同一 playwright 版本 + 同一 `PLAYWRIGHT_BROWSERS_PATH`，全机只留一份浏览器（几百 MB），不随测试次数增长
+- **确需新装**：版本对不齐（业务必须新特性）才下载新修订号，装隔离目录并登记；旧版本不再用时可问用户后清理（`npx playwright uninstall` 或删旧 `chromium-*` 目录）
+
+## 0.3 缺件处置
 
 | 缺失 | 处置 |
 |---|---|
@@ -71,7 +90,7 @@ sys.exit(1 if bad else 0)
 | 测试账号 | 向用户要；只有管理员时，越权类用例（P0）标阻塞，不得伪造低权限账号绕过 |
 | 后端不可达 | 停下问用户（地址错/服务挂/防火墙），不要盲试其他端口 |
 
-## 0.3 目录结构约定
+## 0.4 目录结构约定
 
 ```
 工作根/
@@ -82,7 +101,7 @@ sys.exit(1 if bad else 0)
 └─ tmp/             临时脚本（可整体删除）
 ```
 
-## 0.4 环境变更纪律（装任何东西必读）
+## 0.5 环境变更纪律（装任何东西必读）
 
 往用户机器安装任何软件/库/内核（playwright、浏览器内核、python 包等）属于**环境变更**，规则：
 
@@ -92,7 +111,7 @@ sys.exit(1 if bad else 0)
 4. **路径不写死**：浏览器内核位置每个 agent/用户环境不同——运行时用 `PLAYWRIGHT_BROWSERS_PATH` 环境变量传入（或先探测用户已有安装并复用），**禁止 setx/写死任何人的目录**
 5. **清理不碰**：测试结束的清理范围=测试数据与本次产物；**用户授权安装的工具永不自动删除**，用户问「要不要卸载」时单独征求意见后再动
 
-## 0.5 账号与凭据纪律
+## 0.6 账号与凭据纪律
 
 - 凭据放环境变量或 `results/env.json`（gitignore），不硬编码进脚本
 - 先探明角色矩阵：至少 管理员 + 普通用户 + 低权限用户 各一（按被测系统实际角色对应，如教学系统=管理员/教员/学员）；每个角色能进哪些菜单先走一遍录下来（后续越权用例的基线）
