@@ -74,12 +74,15 @@ python -m pip show playwright 2>$null | Select-String "^Version"   # pip 包
 "PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH"
 Get-ChildItem "$env:LOCALAPPDATA\ms-playwright" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name   # 默认缓存（chromium-<修订号>）
 Get-ChildItem .\pw\browsers, .\browsers -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name           # 项目内隔离目录
+# 向上 3 级目录里找项目内隔离目录/本地包（CWD 相对探测的补盲——别的会话装在别处就靠这段）
+$p = (Get-Location).Path; 1..3 | ForEach-Object { $p = Split-Path $p -Parent; Get-ChildItem "$p\pw\browsers", "$p\browsers", "$p\node_modules\playwright" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName }
 (Get-Command mysql -ErrorAction SilentlyContinue).Source; node -v; python -V   # 运行时与 DB 客户端
 ```
 
 - **复用判定**：浏览器缓存目录（如 `chromium-1187`）与 playwright 包版本一一锁定（1187 ↔ 1.55.0）。新会话装包时 **pin 到与已有浏览器匹配的版本**（或直接用同机已装好的那个包版本），再设 `PLAYWRIGHT_BROWSERS_PATH` 指过去 = 零下载
 - **多会话共享**：所有会话统一同一 playwright 版本 + 同一 `PLAYWRIGHT_BROWSERS_PATH`，全机只留一份浏览器（几百 MB），不随测试次数增长
 - **确需新装**：版本对不齐（业务必须新特性）才下载新修订号，装隔离目录并登记；旧版本不再用时可问用户后清理（`npx playwright uninstall` 或删旧 `chromium-*` 目录）
+- **扫描为空 ≠ 机器上没有**：playwright 下载是「临时目录解压完成后才落进缓存目录」，下载中途取消不会留半成品；且上面的项目目录探测是 CWD 相对的，别处装的东西探不到。扫空时**先问用户**「本机是否已有 playwright/浏览器缓存（在哪个目录）/系统 Chrome」，拿到线索再复用；确认没有才二选一：下载新份，或用系统 Chrome（`channel="chrome"` 同样零下载复用，报告中注明与捆绑内核的差异）
 
 ## 0.3 缺件处置
 
