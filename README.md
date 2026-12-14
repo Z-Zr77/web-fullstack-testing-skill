@@ -2,7 +2,7 @@
 
 通用 **Web 全栈测试技能**（AI Agent Skill）——让任意 AI Agent 具备对「前端 + 后端 + 数据库」Web 系统做端到端测试的完整方法论，并支持「**两审全自主**」编排：人只审用例与终稿，其间由子代理自主写码/审核/复查/评审。
 
-> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。第二次自主交付（V1.4）再暴露「截图跨用例复用/404/空白、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、AC 无依据翻案」，已新增**硬门禁 J–N** + runner 截图纪律(`capture_shot`)/PASS 降级闸门(`guard_verdict`)，并用真实 V1.4 数据验证全部命中。
+> 源自一次真实生产系统全栈测试实战（13 个功能模块 + 非功能 + 端到端，243 条用例，三轮迭代，67 个缺陷），全部流程、契约与踩坑教训均已沉淀进本技能；后续两次交付对比暴露的「EXC当FAIL / 丢note / 自核放水 / 缺陷硬编码 / 待复核甩用户」已升级为强制实现契约 + 参考模板。第二次自主交付（V1.4）再暴露「截图跨用例复用/404/空白、PASS 带病 note、半自动冒充 PASS、漏 SQL注入/XSS、AC 无依据翻案」，已新增**硬门禁 J–N** + runner 截图纪律(`capture_shot`)/PASS 降级闸门(`guard_verdict`)，并用真实 V1.4 数据验证全部命中。第三次复核后再做**通用化与防放水加固**：selfcheck 的 sheet 名/缺陷列/用例与缺陷 ID 正则改为**表头+数据自动探测**（换系统通常零改动）；门禁J 以 `results/shots.json` 台账为准、make_final 按用例选图**禁止全局 sha 去重折叠**；门禁K/L 引入 `results/pass_whitelist.json` **逐条登记依据方可豁免**（无登记一律 FAIL）；门禁M 要求探针**已执行且带断言结果**（仅 expected 关键词不算覆盖）。技能模板不含任何业务 URL/库表/计数，业务写死只在项目 impl。
 
 ## 核心理念
 
@@ -16,7 +16,7 @@
 
 **纪律红线（18 条，详见 [04-checklist.md](web-fullstack-testing/references/04-checklist.md)）：** 每个结论可回溯（JSONL 记录 + 截图 + SQL）· 脚本失败≠产品缺陷（异常记 SCRIPT_FAIL，绝不记 FAIL）· 测试数据必清理且台账闭合 · 缺陷双写且来自 triage（禁硬编码）· 限流环境加闸门 · 证据串写清时区 · 一次性问透默认兜底 · **两审全自主 + 子代理编排** · **终稿前强制评审关** · **截图不复用/非404/非空白(J)** · **PASS 不带病(K)** · **半自动不计 PASS(L)** · **强制安全/NFR 覆盖(M)** · **AC 翻案须有据(N)**。
 
-**交付硬门禁（selfcheck_template.py，任一 FAIL 不许交付）：** EXC≠FAIL / 每条 FAIL 证据非空 / 不通过截图缺项==0 / 缺陷来自 triage 非硬编码 / 无硬编码计数 / 目录四件，**外加 J 截图不复用非404非空白 · K PASS 不带病 · L 半自动不计 PASS · M 安全/NFR 强制覆盖 · N AC 翻案有据**（与上版 AC 矩阵 diff）。
+**交付硬门禁（selfcheck_template.py，sheet/列/ID 自动探测，任一 FAIL 不许交付）：** EXC≠FAIL / 每条 FAIL 证据非空 / 不通过截图缺项==0 / 缺陷来自 triage 非硬编码 / 无硬编码计数 / 目录四件，**外加 J 截图不复用非404非空白(以 shots.json 台账为准) · K PASS 不带病(白名单须登记依据) · L 半自动不计 PASS · M 安全/NFR 强制覆盖(须带断言) · N AC 翻案有据**（与上版 AC 矩阵 diff）。
 
 ## 两审全自主编排
 
@@ -59,7 +59,7 @@ web-fullstack-testing/
 │  └─ 06-reference-impl.md      # 参考实现契约：runner/make_final/selfcheck
 └─ templates/
    ├─ runner_template.py        # runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo、capture_shot截图纪律、guard_verdict PASS降级
-   └─ selfcheck_template.py     # 严格数据驱动自核：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage + J截图/K带病PASS/L半自动/M安全覆盖/N AC翻案)
+   └─ selfcheck_template.py     # 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage + J截图台账/K带病PASS+白名单/L半自动/M安全覆盖须带断言/N AC翻案)
 ```
 
 ## 安装

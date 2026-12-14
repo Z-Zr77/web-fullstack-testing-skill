@@ -33,7 +33,8 @@ NOTE_PROBLEM = ("null", "缺失", "未校验", "未取到", "不生效", "未生
 ACTUAL_PROBLEM = ("==null", "为null", "null）", "null(", "缺失", "未校验", "未取到",
                   "不生效", "未生效", "数据丢失", "越权成功", "注入成功")
 MANUAL_WORDS = ("人工核对", "人工复核", "半自动", "见截图人工", "以人工", "手动核对",
-                "人工确认", "人工验证")
+                "人工确认", "人工验证", "目视", "肉眼", "看图")
+EXECUTOR = "impl/runner.py"   # 落盘 executor 标识（按本系统改）
 _SHOT_REGISTRY = {}            # sha256 -> 首次使用它的 cid（防跨用例复用）
 
 
@@ -192,7 +193,7 @@ def run_case(case, rnd):
     cid = case["id"]
     base = {"id": cid, "round": rnd, "module": case.get("module"),
             "priority": case.get("priority"), "expected": case.get("expected"),
-            "executedAt": now(), "executor": "impl/runner.py"}
+            "executedAt": now(), "executor": EXECUTOR}
     h = HANDLERS.get(cid)
     if h is None:
         return {**base, "verdict": "BLOCKED", "actual": "", "evidence": [],

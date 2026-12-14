@@ -7,8 +7,8 @@
 """env_check.py — 测试前置工具链检测。逐项打印 OK/MISSING，缺失项给安装命令。"""
 import importlib, os, shutil, socket, subprocess, sys, json
 
-BASE = os.environ.get('TEST_BASE', 'http://192.168.1.132:30090')  # 被测系统
-DB   = dict(host='192.168.1.132', port=3306, user='test_ro', password='***', db='xxx')
+BASE = os.environ.get('TEST_BASE', 'http://<被测系统地址>')  # 被测系统（或启动时 TEST_BASE=http://ip:port 传入）
+DB   = dict(host='<DB主机>', port=3306, user='<只读账号>', password='<只读密码>', db='<库名>')
 
 def check(name, fn):
     try:

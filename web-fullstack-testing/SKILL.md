@@ -53,8 +53,8 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 - 每条用例先 API 层拿基准 → UI 层真实点击 → DB 层只读核对，任一层不符记 FAIL 并写明哪层
 - **断点续跑（中断后必做）**：每个回合开工先对账（后台任务、api_results.jsonl、ledger.json），已完成=每个 id 取最大 round 最后行，差集带 `--only` 续跑——详见 [references/02-execution.md](references/02-execution.md) §1.7
 - **脚本失败 ≠ 产品缺陷**：定位/等待/断言写错导致的失败必须修脚本重跑（记 SCRIPT_FAIL），不允许把脚本失败计入产品不通过
-- 界面截图：不通过用例必截，命名 `TC-XXX-NNN-视图.png`；**PASS 用例若截图也须干净**——每用例唯一命名、非 404/错误页、非空白、不得跨用例复用（runner `capture_shot()` + selfcheck 门禁J，详见 02 §1.5.1）
-- **PASS 纪律**：note/actual 含未解决问题词（null/缺失/未校验/越权成功…）或靠人工核对的，`guard_verdict()` 自动降级 OBS，不许带病 PASS（门禁K/L，02 §1.5.2）
+- 界面截图：不通过用例必截，命名 `TC-XXX-NNN-视图.png`；**PASS 用例若截图也须干净**——每用例唯一命名、非 404/错误页、非空白、不得跨用例复用（runner `capture_shot()` 落 `results/shots.json` 台账 + selfcheck 门禁J；make_final 按台账取该用例自己的图内嵌，**禁止全局 sha 去重折叠**，详见 02 §1.5.1）
+- **PASS 纪律**：note/actual 含未解决问题词（null/缺失/未校验/越权成功…）或靠人工核对/人工确认/目视的，`guard_verdict()` 自动降级 OBS，不许带病 PASS（门禁K/L，02 §1.5.2）；确已解决/已补自动断言仍要 PASS 须在 `results/pass_whitelist.json` 逐条登记依据豁免
 - 专项探针（验证缺陷复现、找根因）单独目录，不混入用例截图
 - **缺陷复查定性 T**：执行后由 triage 子代理复现 FAIL、区分脚本/产品、定性分级、把待复核压到最小，产 `triage.json`（缺陷清单的唯一来源，禁止手写硬编码）
 
@@ -75,7 +75,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 - **md 报告只是过程快照，禁止当终版交付**；截图 PNG 源库/JSONL/台账是工作数据，留工作目录，不进交付目录
 - 禁止 `xxx_最新1234` 时间戳副本（更新即覆盖同一文件名）；打包前清 `~$` 锁文件
 - 待复核条目独立成章、按严重度排序、给人工定性建议；通过率口径写明（已定性/待复核分开报）
-- 数据必须**交叉自核**（用 [templates/selfcheck_template.py](templates/selfcheck_template.py) 严格模板）：用例三处一致、缺陷双向引用闭合、算术闭合、截图声明张数=实际嵌入数，**外加硬门禁：EXC≠FAIL / 每条FAIL证据非空 / 截图缺项==0 / 缺陷来自triage非硬编码 / 无硬编码计数 / J截图不复用非404非空白 / K PASS不带病 / L半自动不计PASS / M安全NFR强制覆盖 / N AC翻案有据**——全部逐项打印 PASS/FAIL
+- 数据必须**交叉自核**（用 [templates/selfcheck_template.py](templates/selfcheck_template.py) 严格模板，sheet/列/ID 自动探测、换系统通常零改动）：用例三处一致、缺陷双向引用闭合、算术闭合、截图声明张数=实际嵌入数，**外加硬门禁：EXC≠FAIL / 每条FAIL证据非空 / 截图缺项==0 / 缺陷来自triage非硬编码 / 无硬编码计数 / J截图不复用非404非空白 / K PASS不带病(白名单须登记依据) / L半自动不计PASS / M安全NFR强制覆盖(须带断言) / N AC翻案有据**——全部逐项打印 PASS/FAIL
 - 自核不过不改报告——修数据源头，重生成，再核
 - **报告评审关 R2 + 终稿前强制评审关**：四件套生成后由 report-reviewer 子代理对抗式复核（实质+§5.3），不 PASS 则修源头重生成重审（V1.0→V1.1→…）；**05 §4 评审关全过 + R2 签字**才到**检查点 B**交用户验收
 
@@ -95,8 +95,10 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 12. **两审全自主 + 子代理编排**：全程只有检查点 A（用例评审）与 B（终稿验收）两个人工介入；A→B 之间由 lead 派子代理自主写码/审核/复查/评审（05），不许把执行/定性/评审的活儿甩回给用户
 13. **终稿前强制评审关**：出终稿前必过 05 §4 全部关卡（EXC已重分类重跑/证据非空/待复核最小化/缺陷来自triage/R2独立评审签字/严格自核全PASS/目录四件）——缺一不许交付；R1 代码审核不 PASS 不许执行
 14. **截图不复用/非404/非空白**：每用例唯一命名，同哈希不得跨用例还判 PASS，截前验非错误页、截后验非空白（门禁J）
-15. **PASS 不带病 + 半自动不计 PASS**：note/actual 含未解决问题词、或靠人工核对的，一律降 OBS（门禁K/L + runner guard_verdict）
-16. **强制安全/NFR 覆盖 + AC 翻案有据**：路径穿越/越权/SQL注入/XSS/CORS/时区/会话超时/文件绕过/级联嵌套/唯一管理员逐项须有探针（缺项写 coverage_gaps.json 理由，门禁M）；上版不通过→本版通过的 AC 必填重测/修复依据（门禁N）
+15. **PASS 不带病 + 半自动不计 PASS**：note/actual 含未解决问题词、或靠人工核对/人工确认/目视的，一律降 OBS（门禁K/L + runner guard_verdict）；豁免须 `pass_whitelist.json` 逐条登记依据
+16. **强制安全/NFR 覆盖 + AC 翻案有据**：路径穿越/越权/SQL注入/XSS/CORS/时区/会话超时/文件绕过/级联嵌套/唯一管理员逐项须有**已执行带断言结果**的探针（仅 expected 关键词不算覆盖；缺项写 coverage_gaps.json 理由，门禁M）；上版不通过→本版通过的 AC 必填重测/修复依据（门禁N）
+
+> 本节为摘要；**执行口径以 [references/04-checklist.md](references/04-checklist.md) 的「全程红线 18 条」完整清单为准**（含清零判定=DB 前缀扫描等逐条细则）。
 
 ## 详细规范（按需加载）
 
@@ -110,4 +112,4 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 | [references/05-orchestration.md](references/05-orchestration.md) | **两审全自主编排**：两检查点、子代理分工(W/R1/X/T/R2)、调用契约、终稿前强制评审关、待复核最小化 |
 | [references/06-reference-impl.md](references/06-reference-impl.md) | **参考实现契约**：runner/make_final/selfcheck 硬性契约，防重犯 EXC当FAIL/丢note/自核放水 |
 | [templates/runner_template.py](templates/runner_template.py) | runner 参考实现：异常→SCRIPT_FAIL、note必写、--only/--redo 续跑、capture_shot 截图纪律(唯一命名/哈希去重/404/空白检测)、guard_verdict PASS降级闸门 |
-| [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病/L半自动/M安全NFR覆盖/N AC翻案) |
+| [templates/selfcheck_template.py](templates/selfcheck_template.py) | 严格数据驱动自核（sheet/列/ID 自动探测）：硬门禁(EXC≠FAIL/证据非空/截图==0/缺陷来自triage/目录四件 + J截图复用404空白/K PASS带病+白名单/L半自动/M安全NFR覆盖须带断言/N AC翻案) |
