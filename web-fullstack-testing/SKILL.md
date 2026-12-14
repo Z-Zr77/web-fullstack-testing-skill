@@ -35,7 +35,7 @@ description: Web 系统三层全栈测试：UI（浏览器实操）+ 接口（HT
 
 ### 阶段 1：环境与用例准备
 
-- 用例编号 **`TC-<模块>-<两位序号>`**（示例 `TC-SUBJ-010`；模块缩写大写，须匹配 selfcheck 默认正则 `TC-[A-Z]+-\d+`，不得省略 `TC-` 前缀），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容)/预期/**验证层级**。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
+- 用例编号 **`TC-<模块>-<两位序号>`**（示例 `TC-SUBJ-010`；模块缩写大写，须匹配 selfcheck 默认正则 `TC-[A-Z]+-\d+`，不得省略 `TC-` 前缀），字段：名称/优先级(P0-P2)/类型(功能/边界/安全/兼容/一致性/性能/端到端)/预期/**验证层级**。设计方法见 [references/02-execution.md](references/02-execution.md)，**通用缺陷挖掘启发式见 [references/07-discovery-heuristics.md](references/07-discovery-heuristics.md)**
 - 优先级判定：P0=主流程与安全越权，P1=常用功能与数据完整性，P2=文案/样式/体验
 - 每条用例标注验证层级：**有前端页面的功能/边界/一致性/兼容/端到端用例必须 `UI+API+DB` 三层**；`API+DB`/`仅 API` 仅限确无前端页面者（纯接口/性能/安全/定时任务），且须逐条在 `results/design_downgrades.json` 登记具体理由（豁免须依据，类比 pass_whitelist）。**设计期门禁 O（`selfcheck --design-only`）在检查点 A 执行前硬卡：缺层无依据 → FAIL，不许进入执行**（见 [references/02-execution.md](references/02-execution.md) §1.2）。
 - **用例评审门＝检查点 A（执行前必过）**：全部用例设计完成后，把**冷启动环境假设 + 用例清单**合并为一份交付物（xlsx/csv，含 功能点来源、AC 追溯、优先级、预期、**验证层级 + 三层覆盖统计**），**先跑 `python impl/selfcheck.py --design-only` 通过（门禁 O）**，再交用户增删改与优先级确认；确认后才进入阶段 2。用户未回复时按清单执行，但**门禁 O 仍为执行前置（不过不许跑）**，且报告须显著标注「三层覆盖率 X%、用例未经用户评审」。这是用户第一次介入，环境信息不单独再问一轮。
