@@ -247,8 +247,8 @@ def main():
             and any(SHOTS_DOC_GLOB in f and f.endswith(".docx") for f in files)
             and any(AC_NAME_GLOB in f and f.endswith(".csv") for f in files))
     chk("G 目录四件", four and len(files) == 4, f"files={files}")
-    # H 通过率口径
-    denom = n - vc.get("BLOCKED", 0) - vc.get("OBS", 0)
+# H 通过率口径（剔除 BLOCKED/OBS/SCRIPT_FAIL, 与报告口径对齐）
+    denom = n - vc.get("BLOCKED", 0) - vc.get("OBS", 0) - vc.get("SCRIPT_FAIL", 0)
     rate = vc.get("PASS", 0) / denom * 100 if denom else 0
     chk("H 通过率口径", denom > 0, f"PASS={vc.get('PASS',0)}/{denom}={rate:.1f}% (剔除BLOCKED/OBS)")
 
@@ -284,6 +284,13 @@ def main():
     for k, r in last.items():
         if r.get("verdict") != "PASS": continue
         note = r.get("note") or ""; actual = r.get("actual") or ""
+        # 良性/肯定断言防误报: 缺失=无 / 缺失=0 / 无缺失 / 缺失项为零 / JSON ": null"(API原样回显)
+        # 不构成未解决问题, 先剔除再匹配。歧义项(如「仍为 A」幂等正确 vs「仍为 null」带病)
+        # 不在此放宽, 经核实正确者走 pass_whitelist 逐条登记依据豁免。
+        for _pat in (r"缺失\s*[=:：]\s*(无|0|不存在|none|\[\])", r"无缺失", r"缺失项?为零",
+                     r"\"\s*:\s*null\b"):
+            note = re.sub(_pat, "", note, flags=re.I)
+            actual = re.sub(_pat, "", actual, flags=re.I)
         hit = [w for w in NOTE_PROBLEM if w in note] + [w for w in ACTUAL_PROBLEM if w in actual]
         if hit and not str(whitelist.get(k, "")).strip():
             lax_pass.append((k, hit[:3]))
